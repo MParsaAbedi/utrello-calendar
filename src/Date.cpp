@@ -27,5 +27,8 @@ int Date::getWeekday() const
     return (weekday % 7);
 }
 
-
+bool Date::operator==(const Date &other) const
+{
+    return (year == other.year && month == other.month && day == other.day);
+}
 

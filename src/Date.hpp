@@ -11,7 +11,7 @@ public:
     Date makeDate(const string& date);
     int dateToDay() const;
     int getWeekday() const;
-
+    bool operator==(const Date& other) const;
 private:
     int year;
     int month;
