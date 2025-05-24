@@ -24,31 +24,31 @@ void System::loadHolidays(const string &holidayFile)
     }
 }
 
-// void System::handleInput()
-// {
-//     string line;
-//     while (getline(cin, line))
-//     {
-//         if (line.empty())
-//             continue;
-//         try
-//         {
-//             LoadCommand loader(line);
-//             Command cmd = loader.getCommand();
-//             handleCommandd(cmd);
-//         }
-//         catch (const ErrorMessage &exception)
-//         {
-//             print(exception.what());
-//         }
-//         catch (const exception &e)
-//         {
-//             print(e.what());
-//         }
-//     }
-// }
+void System::handleInput()
+{
+    string line;
+    while (getline(cin, line))
+    {
+        if (line.empty())
+            continue;
+        try
+        {
+            LoadCommand loader(line);
+            Command cmd = loader.getCommand();
+            handleCommand(cmd);
+        }
+        catch (const ErrorMessage &exception)
+        {
+            print(exception.what());
+        }
+        catch (const exception &e)
+        {
+            print(e.what());
+        }
+    }
+}
 
-void System::handleCommandd(const Command &cmd)
+void System::handleCommand(const Command &cmd)
 {
     if (cmd.method == CommandInput::POST && cmd.type == Entity::SIGNUP)
     {
@@ -71,6 +71,26 @@ void System::handleCommandd(const Command &cmd)
     {
         throw BadRequest();
     }
+}
+void System::handleSignup(const map<string, string> &args)
+{
+    if (!args.count("username") || !args.count("password"))
+    {
+        throw BadRequest();
+    }
+
+    const string &username = args.at("username");
+    for (const auto &user : users)
+    {
+        if (user->getUsername() == username)
+        {
+            throw BadRequest();
+        }
+    }
+    auto newUser = make_shared<User>(username, args.at("password"));
+    users.push_back(newUser);
+    currentUser = newUser;
+    print(Message::OK);
 }
 // void System::createTask(const map<string, string> &args)
 // {
@@ -105,26 +125,6 @@ void System::handleCommandd(const Command &cmd)
 //     cout << Message::OK << endl;
 // }
 
-void System::handleSignup(const map<string, string> &args)
-{
-    if (!args.count("username") || !args.count("password"))
-    {
-        throw BadRequest();
-    }
-
-    const string &username = args.at("username");
-    for (const auto &user : users)
-    {
-        if (user->getUsername() == username)
-        {
-            throw BadRequest();
-        }
-    }
-    auto newUser = make_shared<User>(username, args.at("password"));
-    users.push_back(newUser);
-    currentUser = newUser;
-    print(Message::OK);
-}
 
 // void System::handleLogin(const map<string, string> &args)
 // {

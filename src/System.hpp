@@ -11,9 +11,9 @@ class System
 {
 public:
     System(const string &questionFile);
-    //void handleInput();
+    void handleInput();
 
-    void handleCommandd(const Command &cmd);
+    void handleCommand(const Command &cmd);
 
 private:
     void loadHolidays(const string &holidayFile);
