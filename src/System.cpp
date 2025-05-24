@@ -5,13 +5,12 @@ System::System(const string &holidayFile)
     loadHolidays(holidayFile);
 }
 
-
 void System::loadHolidays(const string &holidayFile)
 {
     string line;
     ifstream file(holidayFile);
     getline(file, line);
-    while (getline(file, line)) 
+    while (getline(file, line))
     {
         istringstream ss(line);
         string days, months, years;
@@ -24,3 +23,125 @@ void System::loadHolidays(const string &holidayFile)
         holidays.push_back(make_shared<Date>(year, month, day));
     }
 }
+
+// void System::handleInput()
+// {
+//     string line;
+//     while (getline(cin, line))
+//     {
+//         if (line.empty())
+//             continue;
+//         try
+//         {
+//             LoadCommand loader(line);
+//             Command cmd = loader.getCommand();
+//             handleCommandd(cmd);
+//         }
+//         catch (const ErrorMessage &exception)
+//         {
+//             print(exception.what());
+//         }
+//         catch (const exception &e)
+//         {
+//             print(e.what());
+//         }
+//     }
+// }
+
+void System::handleCommandd(const Command &cmd)
+{
+    if (cmd.method == CommandInput::POST && cmd.type == Entity::SIGNUP)
+    {
+        handleSignup(cmd.args);
+    }
+    else if (cmd.method == CommandInput::POST && cmd.type == Entity::LOGIN)
+    {
+        // handleLogin(cmd.args);
+    }
+    else if (cmd.method == CommandInput::POST && cmd.type == Entity::LOGOUT)
+    {
+        // handleLogout();
+    }
+
+    else if (cmd.method == CommandInput::POST && cmd.type == Entity::TASK)
+    {
+        // createTask(cmd.args);
+    }
+    else
+    {
+        throw BadRequest();
+    }
+}
+// void System::createTask(const map<string, string> &args)
+// {
+//     if (currentUsername.empty())
+//     {
+//         throw PermissionDenied();
+//     }
+
+//     if (!args.count("date") || !args.count("time") || !args.count("title") || !args.count("description"))
+//     {
+//         throw BadRequest();
+//     }
+
+//     Date date = Date::makeDate(args.at("date"));
+//     int hour = stoi(args.at("time"));
+//     string title = args.at("title");
+//     string description = args.at("description");
+
+//     if (hour < 0 || hour >= 24)
+//     {
+//         throw BadRequest();
+//     }
+
+//     for (const auto &holiday : holidays)
+//     {
+//         if (*holiday == date)
+//         {
+//             throw HolidayFound();
+//         }
+//     }
+
+//     cout << Message::OK << endl;
+// }
+
+void System::handleSignup(const map<string, string> &args)
+{
+    if (!args.count("username") || !args.count("password"))
+    {
+        throw BadRequest();
+    }
+
+    const string &username = args.at("username");
+    for (const auto &user : users)
+    {
+        if (user->getUsername() == username)
+        {
+            throw BadRequest();
+        }
+    }
+    auto newUser = make_shared<User>(username, args.at("password"));
+    users.push_back(newUser);
+    currentUser = newUser;
+    print(Message::OK);
+}
+
+// void System::handleLogin(const map<string, string> &args)
+// {
+//     if (!args.count("username") || !args.count("password"))
+//     {
+//         throw BadRequest();
+//     }
+//     string username = args.at("username");
+//     string password = args.at("password");
+//     for (const auto &user : users)
+//     {
+//         if (user->getUsername() == username && user->checkPassword(password))
+//         {
+//             currentUser = user;
+//             print(Message::OK);
+//             return;
+//         }
+//     }
+//     throw PermissionDenied();
+// }
