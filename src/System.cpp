@@ -92,6 +92,25 @@ void System::handleSignup(const map<string, string> &args)
     currentUser = newUser;
     print(Message::OK);
 }
+void System::handleLogin(const map<string, string> &args)
+{
+    if (!args.count("username") || !args.count("password"))
+    {
+        throw BadRequest();
+    }
+    string username = args.at("username");
+    string password = args.at("password");
+    for (const auto &user : users)
+    {
+        if (user->getUsername() == username && user->checkPassword(password))
+        {
+            currentUser = user;
+            print(Message::OK);
+            return;
+        }
+    }
+    throw PermissionDenied();
+}
 // void System::createTask(const map<string, string> &args)
 // {
 //     if (currentUsername.empty())
@@ -126,22 +145,3 @@ void System::handleSignup(const map<string, string> &args)
 // }
 
 
-// void System::handleLogin(const map<string, string> &args)
-// {
-//     if (!args.count("username") || !args.count("password"))
-//     {
-//         throw BadRequest();
-//     }
-//     string username = args.at("username");
-//     string password = args.at("password");
-//     for (const auto &user : users)
-//     {
-//         if (user->getUsername() == username && user->checkPassword(password))
-//         {
-//             currentUser = user;
-//             print(Message::OK);
-//             return;
-//         }
-//     }
-//     throw PermissionDenied();
-// }
