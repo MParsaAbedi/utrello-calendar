@@ -24,6 +24,11 @@ void System::loadHolidays(const string &holidayFile)
     }
 }
 
+void print(const string& message)
+{
+    cout << message << endl; 
+}
+
 void System::handleInput()
 {
     string line;
@@ -56,11 +61,11 @@ void System::handleCommand(const Command &cmd)
     }
     else if (cmd.method == CommandInput::POST && cmd.type == Entity::LOGIN)
     {
-        // handleLogin(cmd.args);
+        handleLogin(cmd.args);
     }
     else if (cmd.method == CommandInput::POST && cmd.type == Entity::LOGOUT)
     {
-        // handleLogout();
+        handleLogout();
     }
 
     else if (cmd.method == CommandInput::POST && cmd.type == Entity::TASK)
@@ -95,22 +100,43 @@ void System::handleSignup(const map<string, string> &args)
 void System::handleLogin(const map<string, string> &args)
 {
     if (!args.count("username") || !args.count("password"))
-    {
         throw BadRequest();
+
+    if (currentUser)
+    {
+        throw PermissionDenied();
     }
     string username = args.at("username");
     string password = args.at("password");
-    for (const auto &user : users)
+    for (const auto& user : users)
     {
-        if (user->getUsername() == username && user->checkPassword(password))
+        if (user->getUsername() == username)
         {
-            currentUser = user;
-            print(Message::OK);
-            return;
+            if (user->checkPassword(password))
+            {
+                currentUser = user;
+                print(Message::OK);
+                return;
+            }
+            else
+            {
+                throw PermissionDenied();
+            }
         }
     }
-    throw PermissionDenied();
+    throw NotFound();
 }
+
+void System::handleLogout()
+{
+    if (!currentUser)
+    {
+        throw PermissionDenied();
+    }
+    currentUser = nullptr;
+    print(Message::OK);
+}
+
 // void System::createTask(const map<string, string> &args)
 // {
 //     if (currentUsername.empty())
