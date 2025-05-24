@@ -1,5 +1,10 @@
 #include "System.hpp"
 
+void print(const string& message)
+{
+    cout << message << endl; 
+}
+
 System::System(const string &holidayFile)
 {
     loadHolidays(holidayFile);
@@ -23,12 +28,6 @@ void System::loadHolidays(const string &holidayFile)
         holidays.push_back(make_shared<Date>(year, month, day));
     }
 }
-
-void print(const string& message)
-{
-    cout << message << endl; 
-}
-
 void System::handleInput()
 {
     string line;
@@ -52,29 +51,28 @@ void System::handleInput()
         }
     }
 }
-
 void System::handleCommand(const Command &cmd)
 {
-    if (cmd.method == CommandInput::POST && cmd.type == Entity::SIGNUP)
+    if (cmd.method == CommandInput::POST && cmd.type == Input::SIGNUP)
     {
         handleSignup(cmd.args);
     }
-    else if (cmd.method == CommandInput::POST && cmd.type == Entity::LOGIN)
+    else if (cmd.method == CommandInput::POST && cmd.type == Input::LOGIN)
     {
         handleLogin(cmd.args);
     }
-    else if (cmd.method == CommandInput::POST && cmd.type == Entity::LOGOUT)
+    else if (cmd.method == CommandInput::POST && cmd.type == Input::LOGOUT)
     {
         handleLogout();
     }
 
-    else if (cmd.method == CommandInput::POST && cmd.type == Entity::TASK)
+    else if (cmd.method == CommandInput::POST && cmd.type == Input::TASK)
     {
         // createTask(cmd.args);
     }
     else
     {
-        throw BadRequest();
+        throw NotFound();
     }
 }
 void System::handleSignup(const map<string, string> &args)
@@ -137,37 +135,5 @@ void System::handleLogout()
     print(Message::OK);
 }
 
-// void System::createTask(const map<string, string> &args)
-// {
-//     if (currentUsername.empty())
-//     {
-//         throw PermissionDenied();
-//     }
-
-//     if (!args.count("date") || !args.count("time") || !args.count("title") || !args.count("description"))
-//     {
-//         throw BadRequest();
-//     }
-
-//     Date date = Date::makeDate(args.at("date"));
-//     int hour = stoi(args.at("time"));
-//     string title = args.at("title");
-//     string description = args.at("description");
-
-//     if (hour < 0 || hour >= 24)
-//     {
-//         throw BadRequest();
-//     }
-
-//     for (const auto &holiday : holidays)
-//     {
-//         if (*holiday == date)
-//         {
-//             throw HolidayFound();
-//         }
-//     }
-
-//     cout << Message::OK << endl;
-// }
 
 

@@ -19,7 +19,6 @@ private:
     void handleSignup(const map<string, string> &args);
     void handleLogin(const map<string, string> &args);
     void handleLogout();
-    //void createTask(const map<string, string> &args);
     vector<shared_ptr<Date>> holidays;
     vector<shared_ptr<User>> users;
     shared_ptr<User> currentUser = nullptr;
