@@ -2,12 +2,13 @@
 #define COMMAND_HPP
 
 #include "Global.hpp"
+#include "Error.hpp"
 
 struct Command
 {
     string method;
     string type;
-    map<string, string> args;
+    map<string, string> inputFields;
 };
 
 class LoadCommand
