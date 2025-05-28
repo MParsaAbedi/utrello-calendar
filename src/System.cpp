@@ -434,36 +434,36 @@ void System::handleCreateTask(const map<string, string> &inputFields)
     }
 }
 
-// void System::handleDeleteTask(const map<string, string> &inputFields)
-// {
-//     if (!currentUser)
-//     {
-//         throw PermissionDenied();
-//     }
-//     if (!inputFields.count(TaskDeleteInput::TASK_ID))
-//     {
-//         throw BadRequest();
-//     }
-//     int taskId;
-//     try
-//     {
-//         taskId = stoi(inputFields.at(TaskDeleteInput::TASK_ID));
-//     }
-//     catch (...)
-//     {
-//         throw BadRequest();
-//     }
-//     if (taskId <= Number::ZERO)
-//     {
-//         throw BadRequest();
-//     }
-//     if (!currentUser->removeTask(taskId))
-//     {
-//         print(Message::NOT_FOUND);
-//         return;
-//     }
-//     print(Message::OK);
-// }
+void System::handleDeleteTask(const map<string, string> &inputFields)
+{
+    if (!currentUser)
+    {
+        throw PermissionDenied();
+    }
+    if (!inputFields.count(TaskDeleteInput::TASK_ID))
+    {
+        throw BadRequest();
+    }
+    int taskId;
+    try
+    {
+        taskId = stoi(inputFields.at(TaskDeleteInput::TASK_ID));
+    }
+    catch (...)
+    {
+        throw BadRequest();
+    }
+    if (taskId <= Number::ZERO)
+    {
+        throw BadRequest();
+    }
+    if (!currentUser->removeTask(taskId))
+    {
+        print(Message::NOT_FOUND);
+        return;
+    }
+    print(Message::OK);
+}
 
 // void System::handleEditTask(const map<string, string> &inputFields)
 // {

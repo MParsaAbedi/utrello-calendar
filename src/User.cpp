@@ -34,20 +34,20 @@ const vector<shared_ptr<Task>> &User::getTasks() const
     return tasks;
 }
 
-// bool User::removeTask(int taskId)
-// {
-//     auto it = find_if(tasks.begin(), tasks.end(), [taskId](const shared_ptr<Task> &t)
-//                       { return t->getId() == taskId; });
-//     if (it != tasks.end())
-//     {
-//         tasks.erase(it);
-//         return true;
-//     }
-//     else
-//     {
-//         return false;
-//     }
-// }
+bool User::removeTask(int taskId)
+{
+    auto it = find_if(tasks.begin(), tasks.end(), [taskId](const shared_ptr<Task> &t)
+                      { return t->getId() == taskId; });
+    if (it != tasks.end())
+    {
+        tasks.erase(it);
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
 
 // bool User::editTask(int taskId, const map<string, string> &newFields)
 // {
