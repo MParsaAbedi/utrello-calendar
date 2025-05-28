@@ -238,6 +238,42 @@ void System::handleCreateEvent(const map<string, string> &inputFields)
         print(Message::BAD_REQUEST);
     }
 }
+bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
+{
+    switch (periodic->getType())
+    {
+    case PeriodicEvent::DAILY:
+        return true;
+    case PeriodicEvent::WEEKLY:
+    {
+        string weekDayName = WeekDay::NAME[date.getWeekday()];
+        for (const auto &weekday : periodic->getWeekDays())
+        {
+            if (weekday == weekDayName)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    case PeriodicEvent::MONTHLY:
+        return date.getDay() == periodic->getMonthDay();
+    }
+    return false;
+}
+
+bool hasOverlapWithExisting(const User *user, const string &title, const string &description, const Date &date, int startHour, int duration)
+{
+    shared_ptr<NormalEvent> tempNormal = make_shared<NormalEvent>(title, description, date, startHour, duration);
+    for (const auto &existingEvent : user->getEvents())
+    {
+        if (existingEvent->checkOverlap(*tempNormal) || tempNormal->checkOverlap(*existingEvent))
+        {
+            return true;
+        }
+    }
+    return false;
+}
 void System::handleCreatePeriodicEvent(const map<string, string> &inputFields)
 {
     if (!currentUser)
@@ -350,42 +386,6 @@ shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, 
     }
 }
 
-bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
-{
-    switch (periodic->getType())
-    {
-    case PeriodicEvent::DAILY:
-        return true;
-    case PeriodicEvent::WEEKLY:
-    {
-        string weekDayName = WeekDay::NAME[date.getWeekday()];
-        for (const auto &weekday : periodic->getWeekDays())
-        {
-            if (weekday == weekDayName)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-    case PeriodicEvent::MONTHLY:
-        return date.getDay() == periodic->getMonthDay();
-    }
-    return false;
-}
-
-bool hasOverlapWithExisting(const User *user, const string &title, const string &description, const Date &date, int startHour, int duration)
-{
-    shared_ptr<NormalEvent> tempNormal = make_shared<NormalEvent>(title, description, date, startHour, duration);
-    for (const auto &existingEvent : user->getEvents())
-    {
-        if (existingEvent->checkOverlap(*tempNormal) || tempNormal->checkOverlap(*existingEvent))
-        {
-            return true;
-        }
-    }
-    return false;
-}
 
 bool System::isHoliday(const Date &date) const
 {
@@ -465,53 +465,53 @@ void System::handleDeleteTask(const map<string, string> &inputFields)
     print(Message::OK);
 }
 
-// void System::handleEditTask(const map<string, string> &inputFields)
-// {
-//     if (!currentUser)
-//     {
-//         throw PermissionDenied();
-//     }
-//     if (!inputFields.count(TaskDeleteInput::TASK_ID))
-//     {
-//         throw BadRequest();
-//     }
-//     int taskId;
-//     try
-//     {
-//         taskId = stoi(inputFields.at(TaskDeleteInput::TASK_ID));
-//     }
-//     catch (...)
-//     {
-//         throw BadRequest();
-//     }
-//     bool hasField = false;
-//     for (auto key : {TaskInput::TITLE, TaskInput::DESCRIPTION, TaskInput::DATE, TaskInput::TIME})
-//         if (inputFields.count(key))
-//         {
-//             hasField = true;
-//         }
-//     if (!hasField)
-//     {
-//         throw BadRequest();
-//     }
-//     try
-//     {
-//         if (!currentUser->editTask(taskId, inputFields))
-//         {
-//             print(Message::NOT_FOUND);
-//             return;
-//         }
-//         print(Message::OK);
-//     }
-//     catch (const ErrorMessage &exception)
-//     {
-//         print(exception.what());
-//     }
-//     catch (...)
-//     {
-//         print(Message::BAD_REQUEST);
-//     }
-// }
+void System::handleEditTask(const map<string, string> &inputFields)
+{
+    if (!currentUser)
+    {
+        throw PermissionDenied();
+    }
+    if (!inputFields.count(TaskDeleteInput::TASK_ID))
+    {
+        throw BadRequest();
+    }
+    int taskId;
+    try
+    {
+        taskId = stoi(inputFields.at(TaskDeleteInput::TASK_ID));
+    }
+    catch (...)
+    {
+        throw BadRequest();
+    }
+    bool hasField = false;
+    for (auto key : {TaskInput::TITLE, TaskInput::DESCRIPTION, TaskInput::DATE, TaskInput::TIME})
+        if (inputFields.count(key))
+        {
+            hasField = true;
+        }
+    if (!hasField)
+    {
+        throw BadRequest();
+    }
+    try
+    {
+        if (!currentUser->editTask(taskId, inputFields))
+        {
+            print(Message::NOT_FOUND);
+            return;
+        }
+        print(Message::OK);
+    }
+    catch (const ErrorMessage &exception)
+    {
+        print(exception.what());
+    }
+    catch (...)
+    {
+        print(Message::BAD_REQUEST);
+    }
+}
 
 // vector<ReportItem> collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *sys)
 // {

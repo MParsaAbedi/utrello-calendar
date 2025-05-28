@@ -17,7 +17,7 @@ public:
     void addTask(const string &title, const string &description, const Date &date, int hour);
     const vector<shared_ptr<Task>> &getTasks() const;
     bool removeTask(int taskId);
-    //bool editTask(int taskId, const map<string, string> &newFields);
+    bool editTask(int taskId, const map<string, string> &newFields);
 private:
     string username;
     string password;

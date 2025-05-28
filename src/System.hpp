@@ -37,8 +37,8 @@ private:
     void handleCreatePeriodicEvent(const map<string, string>& inputFields);
     void handleCreateTask(const map<string, string>& inputFields);
     void handleDeleteTask(const map<string, string>& inputFields);
-    // void handleEditTask(const map<string, string>& inputFields);
-    // void handleReport(const map<string, string>& inputFields);
+    void handleEditTask(const map<string, string>& inputFields);
+    //void handleReport(const map<string, string>& inputFields);
     shared_ptr<PeriodicEvent> buildPeriodicEventFromInput(const map<string, string>& inputFields);
     vector<shared_ptr<Date>> holidays;
     vector<shared_ptr<User>> users;
