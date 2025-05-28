@@ -97,20 +97,44 @@ bool PeriodicEvent::checkOverlap(const Event &other) const
 PeriodicEvent::Type PeriodicEvent::getType() const
 {
     return eventType;
-}
-const Date &PeriodicEvent::getStartDate() const
+} 
+Date PeriodicEvent::getStartDate() const
 {
     return startDate;
 }
-const Date &PeriodicEvent::getEndDate() const
+Date PeriodicEvent::getEndDate() const
 {
     return endDate;
 }
-const vector<string> &PeriodicEvent::getWeekDays() const
+vector<string> PeriodicEvent::getWeekDays() const
 {
     return weekDays;
 }
 int PeriodicEvent::getMonthDay() const
 {
     return monthDay;
+}
+Date NormalEvent::getDate() const
+{
+    return eventDate;
+}
+int Event::getId() const
+{
+    return id;
+}
+string Event::getTitle() const
+{
+    return title;
+}
+string Event::getDescription() const
+{
+    return description;
+}
+int Event::getStartHour() const
+{
+    return startHour;
+}
+int Event::getDuration() const
+{
+    return duration;
 }

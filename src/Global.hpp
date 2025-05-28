@@ -125,18 +125,18 @@ namespace TypeOf
     const string PERIODIC_EVENT = "periodic_event";
 }
 namespace ReportPrint {
-    const std::string EVENT = "event ";
-    const std::string PERIODIC_EVENT = "periodic_event ";
-    const std::string TASK = "task ";
-    const std::string ON = " on ";
-    const std::string FROM = " from ";
-    const std::string FOR = " for ";
-    const std::string HOURS = " hours";
-    const std::string AT = " at ";
-    const std::string COLON_QUOTE = ": \"";
-    const std::string QUOTE = "\"";
-    const std::string SPACE = " ";
-    const std::string SLASH = "/";
+    const string EVENT = "event ";
+    const string PERIODIC_EVENT = "periodic_event ";
+    const string TASK = "task ";
+    const string ON = " on ";
+    const string FROM = " from ";
+    const string FOR = " for ";
+    const string HOURS = " hours";
+    const string AT = " at ";
+    const string COLON_QUOTE = ": \"";
+    const string QUOTE = "\"";
+    const string SPACE = " ";
+    const string SLASH = "/";
 }
 
 #endif

@@ -346,39 +346,15 @@ shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, 
 
     if (type == Periodic::DAILY)
     {
-        return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration);
+        return createDailyEvent(title, description, startDate, endDate, startHour, duration);
     }
     else if (type == Periodic::WEEKLY)
     {
-        if (!inputFields.count(EventInput::WEEK_DAYS))
-        {
-            throw BadRequest();
-        }
-        vector<string> weekDays;
-        stringstream ss(inputFields.at(EventInput::WEEK_DAYS));
-        string day;
-        while (getline(ss, day, Sign::COMMA))
-        {
-            weekDays.push_back(day);
-        }
-        if (weekDays.empty())
-        {
-            throw BadRequest();
-        }
-        return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, weekDays);
+        return createWeeklyEvent(inputFields, title, description, startDate, endDate, startHour, duration);
     }
     else if (type == Periodic::MONTHLY)
     {
-        if (!inputFields.count(EventInput::DAY))
-        {
-            throw BadRequest();
-        }
-        int monthDay = stoi(inputFields.at(EventInput::DAY));
-        if (monthDay < Time::ONE_DAY || monthDay > Time::DAYS_IN_MONTH)
-        {
-            throw BadRequest();
-        }
-        return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, monthDay);
+        return createMonthlyEvent(inputFields, title, description, startDate, endDate, startHour, duration);
     }
     else
     {
@@ -386,6 +362,42 @@ shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, 
     }
 }
 
+shared_ptr<PeriodicEvent> System::createDailyEvent(const string &title, const string &description, const Date &startDate,
+                                                   const Date &endDate, int startHour, int duration)
+{
+    return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration);
+}
+
+shared_ptr<PeriodicEvent> System::createWeeklyEvent(const map<string, string> &inputFields, const string &title, const string &description,
+                                                    const Date &startDate, const Date &endDate, int startHour, int duration)
+{
+    if (!inputFields.count(EventInput::WEEK_DAYS))
+        throw BadRequest();
+
+    vector<string> weekDays;
+    stringstream ss(inputFields.at(EventInput::WEEK_DAYS));
+    string day;
+    while (getline(ss, day, Sign::COMMA))
+        weekDays.push_back(day);
+
+    if (weekDays.empty())
+        throw BadRequest();
+
+    return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, weekDays);
+}
+
+shared_ptr<PeriodicEvent> System::createMonthlyEvent(const map<string, string> &inputFields, const string &title, const string &description,
+                                                     const Date &startDate, const Date &endDate, int startHour, int duration)
+{
+    if (!inputFields.count(EventInput::DAY))
+        throw BadRequest();
+
+    int monthDay = stoi(inputFields.at(EventInput::DAY));
+    if (monthDay < Time::ONE_DAY || monthDay > Time::DAYS_IN_MONTH)
+        throw BadRequest();
+
+    return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, monthDay);
+}
 
 bool System::isHoliday(const Date &date) const
 {
@@ -420,7 +432,7 @@ void System::handleCreateTask(const map<string, string> &inputFields)
             throw BadRequest();
         }
         string title = inputFields.at(TaskInput::TITLE);
-        string description = inputFields.count(TaskInput::DESCRIPTION) ? inputFields.at(TaskInput::DESCRIPTION) : "";
+        string description = inputFields.count(TaskInput::DESCRIPTION) ? inputFields.at(TaskInput::DESCRIPTION) : Sign::EMPTY;
         currentUser->addTask(title, description, date, hour);
         print(Message::OK);
     }
@@ -513,189 +525,202 @@ void System::handleEditTask(const map<string, string> &inputFields)
     }
 }
 
-// vector<ReportItem> collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *sys)
-// {
-//     vector<ReportItem> items;
-//     if (!filterType.empty() && filterType != Input::PERIODIC_EVENT)
-//     {
-//         return items;
-//     }
-//     for (const auto &event : user.getEvents())
-//     {
-//         auto periodic = dynamic_cast<PeriodicEvent *>(event.get());
-//         if (!periodic)
-//         {
-//             continue;
-//         }
-//         string periodicTypeStr;
-//         switch (periodic->getType())
-//         {
-//         case PeriodicEvent::DAILY:
-//             periodicTypeStr = Periodic::DAILY;
-//             break;
-//         case PeriodicEvent::WEEKLY:
-//             periodicTypeStr = Periodic::WEEKLY;
-//             break;
-//         case PeriodicEvent::MONTHLY:
-//             periodicTypeStr = Periodic::MONTHLY;
-//             break;
-//         }
-//         for (Date currentDate = periodic->getStartDate(); !(currentDate > periodic->getEndDate()); currentDate = currentDate.nextDay())
-//         {
-//             if (currentDate < startDate || currentDate > endDate)
-//             {
-//                 continue;
-//             }
-//             if (sys->isHoliday(currentDate))
-//             {
-//                 continue;
-//             }
-//             if (occursOnThisDay(periodic, currentDate))
-//             {
-//                 items.push_back({currentDate, periodic->getStartHour(), Number::ZERO, periodic->getId(), TypeOf::PERIODIC_EVENT, periodic->getTitle(), periodic->getDescription(), periodic->getDuration(), periodicTypeStr});
-//             }
-//         }
-//     }
-//     return items;
-// }
+void System::printReportItems(const vector<ReportItem> &items)
+{
+    if (items.empty())
+    {
+        print(Message::EMPTY);
+        return;
+    }
+    for (const auto &it : items)
+    {
+        if (it.type == TypeOf::EVENT)
+        {
+            printEvent(it);
+        }
+        else if (it.type == TypeOf::PERIODIC_EVENT)
+        {
+            printPeriodicEvent(it);
+        }
+        else if (it.type == TypeOf::TASK)
+        {
+            printTask(it);
+        }
+    }
+}
+void System::printEvent(const ReportItem &it)
+{
+    ostringstream outPut;
+    outPut << ReportPrint::EVENT << ReportPrint::QUOTE << it.title << ReportPrint::QUOTE << ReportPrint::ON
+           << setfill('0') << setw(4) << it.date.getYear() << ReportPrint::SLASH
+           << setw(2) << it.date.getMonth() << ReportPrint::SLASH
+           << setw(2) << it.date.getDay()
+           << ReportPrint::FROM << it.hour
+           << ReportPrint::FOR << it.duration << ReportPrint::HOURS;
 
-// vector<ReportItem> collectNormalEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
-// {
-//     vector<ReportItem> items;
-//     if (filterType.empty() || filterType == Input::EVENT)
-//     {
-//         for (const auto &event : user.getEvents())
-//         {
-//             auto normal = dynamic_cast<NormalEvent *>(event.get());
-//             if (normal)
-//             {
-//                 Date d = normal->getDate();
-//                 if (!(d < startDate || d > endDate))
-//                 {
-//                     items.push_back({d, normal->getStartHour(), Number::ONE, normal->getId(), TypeOf::EVENT, normal->getTitle(), normal->getDescription(), normal->getDuration(), Sign::EMPTY});
-//                 }
-//             }
-//         }
-//     }
-//     return items;
-// }
+    if (!it.description.empty())
+    {
+        outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
+    }
+    print(outPut.str());
+}
 
-// vector<ReportItem> collectTasks(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
-// {
-//     vector<ReportItem> items;
-//     if (filterType.empty() || filterType == Input::TASK)
-//     {
-//         for (const auto &t : user.getTasks())
-//         {
-//             Date d = t->getDate();
-//             if (!(d < startDate || d > endDate))
-//             {
-//                 items.push_back({d, t->getHour(), Number::TWO, t->getId(), TypeOf::TASK, t->getTitle(), t->getDescription(), 0, Sign::EMPTY});
-//             }
-//         }
-//     }
-//     return items;
-// }
+void System::printPeriodicEvent(const ReportItem &it)
+{
+    ostringstream outPut;
+    outPut << ReportPrint::PERIODIC_EVENT << ReportPrint::QUOTE << it.title << ReportPrint::QUOTE << ReportPrint::ON
+           << setfill('0') << setw(4) << it.date.getYear() << ReportPrint::SLASH
+           << setw(2) << it.date.getMonth() << ReportPrint::SLASH
+           << setw(2) << it.date.getDay()
+           << ReportPrint::FROM << it.hour
+           << ReportPrint::FOR << it.duration << ReportPrint::HOURS
+           << ReportPrint::SPACE << it.periodicType;
 
-// void sortItems(vector<ReportItem> &items)
-// {
-//     sort(items.begin(), items.end(), [](const ReportItem &a, const ReportItem &b)
-//          {
-//         if (!(a.date == b.date)) { return a.date < b.date; }
-//         if (a.hour != b.hour) { return a.hour < b.hour; }
-//         if (a.typePriority != b.typePriority) { return a.typePriority < b.typePriority; }
-//         return a.id < b.id; });
-// }
+    if (!it.description.empty())
+    {
+        outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
+    }
 
-// void printReportItems(const vector<ReportItem> &items)
-// {
-//     if (items.empty())
-//     {
-//         print(Message::EMPTY);
-//         return;
-//     }
+    print(outPut.str());
+}
 
-//     for (const auto &it : items)
-//     {
-//         ostringstream outPut;
-//         if (it.type == TypeOf::EVENT)
-//         {
-//             outPut << ReportPrint::EVENT << ReportPrint::QUOTE << it.title << ReportPrint::QUOTE << ReportPrint::ON
-//                    << std::setfill('0') << std::setw(4) << it.date.getYear() << ReportPrint::SLASH
-//                    << std::setw(2) << it.date.getMonth() << ReportPrint::SLASH
-//                    << std::setw(2) << it.date.getDay()
-//                    << ReportPrint::FROM << it.hour
-//                    << ReportPrint::FOR << it.duration << ReportPrint::HOURS;
+void System::printTask(const ReportItem &it)
+{
+    ostringstream outPut;
+    outPut << ReportPrint::TASK << ReportPrint::QUOTE << it.title << ReportPrint::QUOTE << ReportPrint::ON
+           << setfill('0') << setw(4) << it.date.getYear() << ReportPrint::SLASH
+           << setw(2) << it.date.getMonth() << ReportPrint::SLASH
+           << setw(2) << it.date.getDay()
+           << ReportPrint::AT << it.hour;
 
-//             if (!it.description.empty())
-//             {
-//                 outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
-//             }
+    if (!it.description.empty())
+    {
+        outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
+    }
 
-//             print(outPut.str());
-//         }
-//         else if (it.type == TypeOf::PERIODIC_EVENT)
-//         {
-//             outPut << ReportPrint::PERIODIC_EVENT << ReportPrint::QUOTE << it.title << ReportPrint::QUOTE << ReportPrint::ON
-//                    << std::setfill('0') << std::setw(4) << it.date.getYear() << ReportPrint::SLASH
-//                    << std::setw(2) << it.date.getMonth() << ReportPrint::SLASH
-//                    << std::setw(2) << it.date.getDay()
-//                    << ReportPrint::FROM << it.hour
-//                    << ReportPrint::FOR << it.duration << ReportPrint::HOURS
-//                    << ReportPrint::SPACE << it.periodicType;
+    print(outPut.str());
+}
 
-//             if (!it.description.empty())
-//             {
-//                 outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
-//             }
+vector<ReportItem> collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *system)
+{
+    vector<ReportItem> items;
+    if (!filterType.empty() && filterType != Input::PERIODIC_EVENT)
+    {
+        return items;
+    }
+    for (const auto &event : user.getEvents())
+    {
+        auto periodic = dynamic_cast<PeriodicEvent *>(event.get());
+        if (!periodic)
+        {
+            continue;
+        }
+        string periodicTypeStr;
+        switch (periodic->getType())
+        {
+        case PeriodicEvent::DAILY:
+            periodicTypeStr = Periodic::DAILY;
+            break;
+        case PeriodicEvent::WEEKLY:
+            periodicTypeStr = Periodic::WEEKLY;
+            break;
+        case PeriodicEvent::MONTHLY:
+            periodicTypeStr = Periodic::MONTHLY;
+            break;
+        }
+        for (Date currentDate = periodic->getStartDate(); !(currentDate > periodic->getEndDate()); currentDate = currentDate.nextDay())
+        {
+            if (currentDate < startDate || currentDate > endDate)
+            {
+                continue;
+            }
+            if (system->isHoliday(currentDate))
+            {
+                continue;
+            }
+            if (occursOnThisDay(periodic, currentDate))
+            {
+                items.push_back({currentDate, periodic->getStartHour(), Number::ZERO, periodic->getId(), TypeOf::PERIODIC_EVENT, periodic->getTitle(), periodic->getDescription(), periodic->getDuration(), periodicTypeStr});
+            }
+        }
+    }
+    return items;
+}
 
-//             print(outPut.str());
-//         }
-//         else if (it.type == TypeOf::TASK)
-//         {
-//             outPut << ReportPrint::TASK << ReportPrint::QUOTE << it.title << ReportPrint::QUOTE << ReportPrint::ON
-//                    << std::setfill('0') << std::setw(4) << it.date.getYear() << ReportPrint::SLASH
-//                    << std::setw(2) << it.date.getMonth() << ReportPrint::SLASH
-//                    << std::setw(2) << it.date.getDay()
-//                    << ReportPrint::AT << it.hour;
+vector<ReportItem> collectNormalEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
+{
+    vector<ReportItem> items;
+    if (filterType.empty() || filterType == Input::EVENT)
+    {
+        for (const auto &event : user.getEvents())
+        {
+            auto normal = dynamic_cast<NormalEvent *>(event.get());
+            if (normal)
+            {
+                Date date = normal->getDate();
+                if (!(date < startDate || date > endDate))
+                {
+                    items.push_back({date, normal->getStartHour(), Number::ONE, normal->getId(), TypeOf::EVENT, normal->getTitle(), normal->getDescription(), normal->getDuration(), Sign::EMPTY});
+                }
+            }
+        }
+    }
+    return items;
+}
 
-//             if (!it.description.empty())
-//             {
-//                 outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
-//             }
+vector<ReportItem> collectTasks(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
+{
+    vector<ReportItem> items;
+    if (filterType.empty() || filterType == Input::TASK)
+    {
+        for (const auto &task : user.getTasks())
+        {
+            Date date = task->getDate();
+            if (!(date < startDate || date > endDate))
+            {
+                items.push_back({date, task->getHour(), Number::TWO, task->getId(), TypeOf::TASK, task->getTitle(), task->getDescription(), Number::ZERO, Sign::EMPTY});
+            }
+        }
+    }
+    return items;
+}
 
-//             print(outPut.str());
-//         }
-//     }
-// }
-// void System::handleReport(const map<string, string> &inputFields)
-// {
-//     if (!currentUser)
-//     {
-//         throw PermissionDenied();
-//     }
-//     if (!inputFields.count(ReportInput::TO))
-//     {
-//         throw BadRequest();
-//     }
-//     if (inputFields.count(ReportInput::TYPE))
-//     {
-//         string type = inputFields.at(ReportInput::TYPE);
-//         if (type != Input::EVENT && type != Input::PERIODIC_EVENT && type != Input::TASK)
-//         {
-//             throw BadRequest();
-//         }
-//     }
-//     Date startDate = inputFields.count(ReportInput::FROM) ? Date().makeDate(inputFields.at(ReportInput::FROM)) : Date();
-//     Date endDate = Date().makeDate(inputFields.at(ReportInput::TO));
-//     string filterType = inputFields.count(ReportInput::TYPE) ? inputFields.at(ReportInput::TYPE) : Sign::EMPTY;
-//     vector<ReportItem> items;
-//     vector<ReportItem> normalItems = collectNormalEvents(*currentUser, startDate, endDate, filterType);
-//     vector<ReportItem> periodicItems = collectPeriodicEvents(*currentUser, startDate, endDate, filterType, this);
-//     vector<ReportItem> taskItems = collectTasks(*currentUser, startDate, endDate, filterType);
-//     items.insert(items.end(), normalItems.begin(), normalItems.end());
-//     items.insert(items.end(), periodicItems.begin(), periodicItems.end());
-//     items.insert(items.end(), taskItems.begin(), taskItems.end());
-//     sortItems(items);
-//     printReportItems(items);
-// }
+void sortItems(vector<ReportItem> &items)
+{
+    sort(items.begin(), items.end(), [](const ReportItem &a, const ReportItem &b)
+         {if (!(a.date == b.date)) { return a.date < b.date; }
+        if (a.hour != b.hour) { return a.hour < b.hour; }
+        if (a.typePriority != b.typePriority) { return a.typePriority < b.typePriority; }
+        return a.id < b.id; });
+}
+void System::handleReport(const map<string, string> &inputFields)
+{
+    if (!currentUser)
+    {
+        throw PermissionDenied();
+    }
+    if (!inputFields.count(ReportInput::TO))
+    {
+        throw BadRequest();
+    }
+    if (inputFields.count(ReportInput::TYPE))
+    {
+        string type = inputFields.at(ReportInput::TYPE);
+        if (type != Input::EVENT && type != Input::PERIODIC_EVENT && type != Input::TASK)
+        {
+            throw BadRequest();
+        }
+    }
+    Date startDate = inputFields.count(ReportInput::FROM) ? Date().makeDate(inputFields.at(ReportInput::FROM)) : Date();
+    Date endDate = Date().makeDate(inputFields.at(ReportInput::TO));
+    string filterType = inputFields.count(ReportInput::TYPE) ? inputFields.at(ReportInput::TYPE) : Sign::EMPTY;
+    vector<ReportItem> items;
+    vector<ReportItem> normalItems = collectNormalEvents(*currentUser, startDate, endDate, filterType);
+    vector<ReportItem> periodicItems = collectPeriodicEvents(*currentUser, startDate, endDate, filterType, this);
+    vector<ReportItem> taskItems = collectTasks(*currentUser, startDate, endDate, filterType);
+    items.insert(items.end(), normalItems.begin(), normalItems.end());
+    items.insert(items.end(), periodicItems.begin(), periodicItems.end());
+    items.insert(items.end(), taskItems.begin(), taskItems.end());
+    sortItems(items);
+    printReportItems(items);
+}

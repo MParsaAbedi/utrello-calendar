@@ -3,7 +3,7 @@
 User::User(const string &uname, const string &pword)
     : username(uname), password(pword) {}
 
-const string &User::getUsername() const
+string User::getUsername() const
 {
     return username;
 }
@@ -18,7 +18,7 @@ void User::addEvent(const shared_ptr<Event> &event)
     events.push_back(event);
 }
 
-const vector<shared_ptr<Event>> &User::getEvents() const
+vector<shared_ptr<Event>> User::getEvents() const
 {
     return events;
 }
@@ -29,7 +29,7 @@ void User::addTask(const string &title, const string &description, const Date &d
     tasks.push_back(make_shared<Task>(id, title, description, date, hour));
 }
 
-const vector<shared_ptr<Task>> &User::getTasks() const
+vector<shared_ptr<Task>> User::getTasks() const
 {
     return tasks;
 }
@@ -76,7 +76,7 @@ bool User::editTask(int taskId, const map<string, string> &newFields)
     if (newFields.count(TaskInput::TIME))
     {
         int hour = stoi(newFields.at(TaskInput::TIME));
-        if (hour < 1 || hour > 24)
+        if (hour < Time::ONE_HOUR || hour > Time::HOURS_IN_DAY)
         {
             throw BadRequest();
         }

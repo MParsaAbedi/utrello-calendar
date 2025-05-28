@@ -11,9 +11,9 @@ Date::Date(int year, int month, int day) : year(year), month(month), day(day)
 Date Date::makeDate(const string &date)
 {
     int year, month, day;
-    char sep;
+    char slash;
     istringstream input(date);
-    input >> year >> sep >> month >> sep >> day;
+    input >> year >> slash >> month >> slash >> day;
     return Date(year, month, day);
 }
 
