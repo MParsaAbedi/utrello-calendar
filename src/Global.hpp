@@ -1,19 +1,47 @@
 #ifndef GLOBAL_HPP
-#define GOLOBAL_HPP
+#define GLOBAL_HPP
 
 #include <iostream>
 #include <vector>
 #include <fstream>
 #include <sstream>
+#include <iomanip>
+#include <istream>
+#include <memory>
+#include <string>
+#include <stdexcept>
+#include <map>
+#include <algorithm>
 
 using namespace std;
 
-namespace Command
+namespace TaskDeleteInput
+{
+    const string TASK_ID = "task_id";
+}
+namespace ReportInput
+{
+    const string FROM = "from";
+    const string TO = "to";
+    const string TYPE = "type";
+}
+namespace CommandInput
 {
     const string POST = "POST";
     const string GET = "GET";
     const string PUT = "PUT";
     const string DELETE = "DELETE";
+}
+namespace Input
+{
+    const string TASK = "task";
+    const string EVENT = "event";
+    const string PERIODIC_EVENT = "periodic_event";
+    const string LOGIN = "login";
+    const string SIGNUP = "signup";
+    const string LOGOUT = "logout";
+    const string REPORT = "report";
+
 }
 namespace Message
 {
@@ -31,25 +59,84 @@ namespace BasicDate
     const int BASE_MONTH = 1;
     const int BASE_DAY = 1;
 }
+namespace UserInfo
+{
+    const string USERNAME = "username";
+    const string PASSWORD = "password";
+}
 namespace Time
 {
+    const int ONE_DAY = 1;
+    const int ONE_HOUR  = 1; 
+    const int HOURS_IN_DAY = 24;
     const int DAYS_IN_MONTH = 30;
     const int MONTHS_IN_YEAR = 12;
     const int DAYS_IN_YEAR = 360;
 }
 namespace WeekDay
 {
-    enum Type
-    {
-        FRIDAY = 0,
-        SATURDAY = 1,
-        SUNDAY = 2,
-        MONDAY = 3,
-        TUESDAY = 4,
-        WEDNESDAY = 5,
-        THURSDAY = 6,
-    };
     const vector<string> NAME = {"Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"};
+}
+namespace Number
+{
+    const int ZERO = 0;
+    const int ONE = 1;
+    const int TWO = 2;
+    const int SEVEN = 7;
+}
+namespace Sign
+{
+    const string QUSSION = "?";
+    const char DOUBLE_QUOTE = '"';
+    const string SPACE = " ";
+    const char COMMA = ',';
+    const string EMPTY = "";
+}
+namespace EventInput
+{
+    const string DATE = "date";
+    const string START_TIME = "start_time";
+    const string DURATION = "duration";
+    const string TITLE = "title";
+    const string DESCRIPTION = "description";
+    const string START_DATE = "start_date";
+    const string END_DATE = "end_date";
+    const string TYPE = "type";
+    const string WEEK_DAYS = "week_days";
+    const string DAY = "day";
+}
+namespace Periodic
+{
+    const string DAILY = "Daily";
+    const string WEEKLY = "Weekly";
+    const string MONTHLY = "Monthly";
+}
+namespace TaskInput
+{
+    const string DATE = "date";
+    const string TIME = "time";
+    const string TITLE = "title";
+    const string DESCRIPTION = "description";
+}
+namespace TypeOf
+{
+    const string TASK = "task";
+    const string EVENT = "event";
+    const string PERIODIC_EVENT = "periodic_event";
+}
+namespace ReportPrint {
+    const std::string EVENT = "event ";
+    const std::string PERIODIC_EVENT = "periodic_event ";
+    const std::string TASK = "task ";
+    const std::string ON = " on ";
+    const std::string FROM = " from ";
+    const std::string FOR = " for ";
+    const std::string HOURS = " hours";
+    const std::string AT = " at ";
+    const std::string COLON_QUOTE = ": \"";
+    const std::string QUOTE = "\"";
+    const std::string SPACE = " ";
+    const std::string SLASH = "/";
 }
 
 #endif
