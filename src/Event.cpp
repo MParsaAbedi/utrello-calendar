@@ -84,15 +84,15 @@ bool NormalEvent::checkOverlap(const Event &other) const
     }
     return false;
 }
-// bool PeriodicEvent::checkOverlap(const Event &other) const
-// {
-//     const NormalEvent *normal = dynamic_cast<const NormalEvent *>(&other);
-//     if (normal)
-//     {
-//         return normal->checkOverlap(*this);
-//     }
-//     return false;
-// }
+bool PeriodicEvent::checkOverlap(const Event &other) const
+{
+    const NormalEvent *normal = dynamic_cast<const NormalEvent *>(&other);
+    if (normal)
+    {
+        return normal->checkOverlap(*this);
+    }
+    return false;
+}
 
 PeriodicEvent::Type PeriodicEvent::getType() const
 {

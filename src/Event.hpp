@@ -62,6 +62,6 @@ private:
 
 };
 
-// bool isTimeOverlap(int start1, int duration1, int start2, int duration2);
+bool isTimeOverlap(int start1, int duration1, int start2, int duration2);
 
 #endif
