@@ -13,17 +13,6 @@ bool User::checkPassword(const string &input) const
     return password == input;
 }
 
-// void User::addTask(const string &title, const string &description, const Date &date, int hour)
-// {
-//     int id = ++taskIdCounter;
-//     tasks.push_back(make_shared<Task>(id, title, description, date, hour));
-// }
-
-// const vector<shared_ptr<Task>> &User::getTasks() const
-// {
-//     return tasks;
-// }
-
 void User::addEvent(const shared_ptr<Event> &event)
 {
     events.push_back(event);
@@ -32,6 +21,17 @@ void User::addEvent(const shared_ptr<Event> &event)
 const vector<shared_ptr<Event>> &User::getEvents() const
 {
     return events;
+}
+
+void User::addTask(const string &title, const string &description, const Date &date, int hour)
+{
+    int id = ++taskIdCounter;
+    tasks.push_back(make_shared<Task>(id, title, description, date, hour));
+}
+
+const vector<shared_ptr<Task>> &User::getTasks() const
+{
+    return tasks;
 }
 
 // bool User::removeTask(int taskId)

@@ -76,48 +76,48 @@ void System::handleCommand(const Command &cmd)
             handleCreatePeriodicEvent(cmd.inputFields);
         }
 
-    //     else if (cmd.type == Input::TASK)
-    //     {
-    //         handleCreateTask(cmd.inputFields);
-    //     }
-    //     else
-    //     {
-    //         throw NotFound();
-    //     }
-    // }
-    // else if (cmd.method == CommandInput::DELETE)
-    // {
-    //     if (cmd.type == Input::TASK)
-    //     {
-    //         handleDeleteTask(cmd.inputFields);
-    //     }
-    //     else
-    //     {
-    //         throw NotFound();
-    //     }
-    // }
-    // else if (cmd.method == CommandInput::PUT)
-    // {
-    //     if (cmd.type == Input::TASK)
-    //     {
-    //         handleEditTask(cmd.inputFields);
-    //     }
-    //     else
-    //     {
-    //         throw NotFound();
-    //     }
-    // }
-    // else if (cmd.method == CommandInput::GET)
-    // {
-    //     if (cmd.type == Input::REPORT)
-    //     {
-    //         handleReport(cmd.inputFields);
-    //     }
-    //     else
-    //     {
-    //         throw NotFound();
-    //     }
-    // }
+        else if (cmd.type == Input::TASK)
+        {
+            handleCreateTask(cmd.inputFields);
+        }
+        else
+        {
+            throw NotFound();
+        }
+    }
+    else if (cmd.method == CommandInput::DELETE)
+    {
+        if (cmd.type == Input::TASK)
+        {
+            handleDeleteTask(cmd.inputFields);
+        }
+        else
+        {
+            throw NotFound();
+        }
+    }
+    else if (cmd.method == CommandInput::PUT)
+    {
+        if (cmd.type == Input::TASK)
+        {
+            handleEditTask(cmd.inputFields);
+        }
+        else
+        {
+            throw NotFound();
+        }
+    }
+    else if (cmd.method == CommandInput::GET)
+    {
+        if (cmd.type == Input::REPORT)
+        {
+            handleReport(cmd.inputFields);
+        }
+        else
+        {
+            throw NotFound();
+        }
+    }
     else
     {
         throw BadRequest();
@@ -315,7 +315,9 @@ shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, 
     else if (type == Periodic::WEEKLY)
     {
         if (!inputFields.count(EventInput::WEEK_DAYS))
+        {
             throw BadRequest();
+        }
         vector<string> weekDays;
         stringstream ss(inputFields.at(EventInput::WEEK_DAYS));
         string day;
@@ -348,29 +350,29 @@ shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, 
     }
 }
 
-// bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
-// {
-//     switch (periodic->getType())
-//     {
-//     case PeriodicEvent::DAILY:
-//         return true;
-//     case PeriodicEvent::WEEKLY:
-//     {
-//         string weekDayName = WeekDay::NAME[date.getWeekday()];
-//         for (const auto &wd : periodic->getWeekDays())
-//         {
-//             if (wd == weekDayName)
-//             {
-//                 return true;
-//             }
-//         }
-//         return false;
-//     }
-//     case PeriodicEvent::MONTHLY:
-//         return date.getDay() == periodic->getMonthDay();
-//     }
-//     return false;
-// }
+bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
+{
+    switch (periodic->getType())
+    {
+    case PeriodicEvent::DAILY:
+        return true;
+    case PeriodicEvent::WEEKLY:
+    {
+        string weekDayName = WeekDay::NAME[date.getWeekday()];
+        for (const auto &weekday : periodic->getWeekDays())
+        {
+            if (weekday == weekDayName)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    case PeriodicEvent::MONTHLY:
+        return date.getDay() == periodic->getMonthDay();
+    }
+    return false;
+}
 
 bool hasOverlapWithExisting(const User *user, const string &title, const string &description, const Date &date, int startHour, int duration)
 {
@@ -385,53 +387,52 @@ bool hasOverlapWithExisting(const User *user, const string &title, const string 
     return false;
 }
 
+bool System::isHoliday(const Date &date) const
+{
+    for (const auto &holiday : holidays)
+    {
+        if (holiday->getYear() == date.getYear() &&
+            holiday->getMonth() == date.getMonth() &&
+            holiday->getDay() == date.getDay())
+        {
+            return true;
+        }
+    }
+    return false;
+}
 
-// bool System::isHoliday(const Date &date) const
-// {
-//     for (const auto &holiday : holidays)
-//     {
-//         if (holiday->getYear() == date.getYear() &&
-//             holiday->getMonth() == date.getMonth() &&
-//             holiday->getDay() == date.getDay())
-//         {
-//             return true;
-//         }
-//     }
-//     return false;
-// }
-
-// void System::handleCreateTask(const map<string, string> &inputFields)
-// {
-//     if (!currentUser)
-//     {
-//         throw PermissionDenied();
-//     }
-//     if (!inputFields.count(TaskInput::DATE) || !inputFields.count(TaskInput::TIME) || !inputFields.count(TaskInput::TITLE))
-//     {
-//         throw BadRequest();
-//     }
-//     try
-//     {
-//         Date date = Date().makeDate(inputFields.at(TaskInput::DATE));
-//         int hour = stoi(inputFields.at(TaskInput::TIME));
-//         if (hour < Time::ONE_HOUR || hour > Time::HOURS_IN_DAY)
-//         {
-//             throw BadRequest();
-//         }
-//         string title = inputFields.at(TaskInput::TITLE);
-//         string description = inputFields.count(TaskInput::DESCRIPTION) ? inputFields.at(TaskInput::DESCRIPTION) : "";
-//         currentUser->addTask(title, description, date, hour);
-//         print(Message::OK);
-//     }
-//     catch (const ErrorMessage &exception)
-//     {
-//         print(exception.what());
-//     }
-//     catch (...)
-//     {
-//         print(Message::BAD_REQUEST);
-//     }
-// }
+void System::handleCreateTask(const map<string, string> &inputFields)
+{
+    if (!currentUser)
+    {
+        throw PermissionDenied();
+    }
+    if (!inputFields.count(TaskInput::DATE) || !inputFields.count(TaskInput::TIME) || !inputFields.count(TaskInput::TITLE))
+    {
+        throw BadRequest();
+    }
+    try
+    {
+        Date date = Date().makeDate(inputFields.at(TaskInput::DATE));
+        int hour = stoi(inputFields.at(TaskInput::TIME));
+        if (hour < Time::ONE_HOUR || hour > Time::HOURS_IN_DAY)
+        {
+            throw BadRequest();
+        }
+        string title = inputFields.at(TaskInput::TITLE);
+        string description = inputFields.count(TaskInput::DESCRIPTION) ? inputFields.at(TaskInput::DESCRIPTION) : "";
+        currentUser->addTask(title, description, date, hour);
+        print(Message::OK);
+    }
+    catch (const ErrorMessage &exception)
+    {
+        print(exception.what());
+    }
+    catch (...)
+    {
+        print(Message::BAD_REQUEST);
+    }
+}
 
 // void System::handleDeleteTask(const map<string, string> &inputFields)
 // {

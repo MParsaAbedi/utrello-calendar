@@ -35,7 +35,7 @@ private:
     void handleLogout();
     void handleCreateEvent(const map<string, string>& inputFields);
     void handleCreatePeriodicEvent(const map<string, string>& inputFields);
-    // void handleCreateTask(const map<string, string>& inputFields);
+    void handleCreateTask(const map<string, string>& inputFields);
     // void handleDeleteTask(const map<string, string>& inputFields);
     // void handleEditTask(const map<string, string>& inputFields);
     // void handleReport(const map<string, string>& inputFields);
