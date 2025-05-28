@@ -28,13 +28,15 @@ void LoadCommand::getInputCommand(const string &input)
         if (token.front() == Sign::DOUBLE_QUOTE)
         {
             value = token.substr(1);
-            while (value.empty() || value.back() !=  Sign::DOUBLE_QUOTE)
+            while (value.empty() || value.back() != Sign::DOUBLE_QUOTE)
             {
                 if (!(inputStream >> token))
+                {
                     throw BadRequest();
+                }
                 value += Sign::SPACE + token;
             }
-            if (value.back() ==  Sign::DOUBLE_QUOTE)
+            if (value.back() == Sign::DOUBLE_QUOTE)
             {
                 value.pop_back();
             }
