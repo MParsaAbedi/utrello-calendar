@@ -76,48 +76,48 @@ void System::handleCommand(const Command &cmd)
             handleCreatePeriodicEvent(cmd.inputFields);
         }
 
-        else if (cmd.type == Input::TASK)
-        {
-            handleCreateTask(cmd.inputFields);
-        }
-        else
-        {
-            throw NotFound();
-        }
-    }
-    else if (cmd.method == CommandInput::DELETE)
-    {
-        if (cmd.type == Input::TASK)
-        {
-            handleDeleteTask(cmd.inputFields);
-        }
-        else
-        {
-            throw NotFound();
-        }
-    }
-    else if (cmd.method == CommandInput::PUT)
-    {
-        if (cmd.type == Input::TASK)
-        {
-            handleEditTask(cmd.inputFields);
-        }
-        else
-        {
-            throw NotFound();
-        }
-    }
-    else if (cmd.method == CommandInput::GET)
-    {
-        if (cmd.type == Input::REPORT)
-        {
-            handleReport(cmd.inputFields);
-        }
-        else
-        {
-            throw NotFound();
-        }
-    }
+    //     else if (cmd.type == Input::TASK)
+    //     {
+    //         handleCreateTask(cmd.inputFields);
+    //     }
+    //     else
+    //     {
+    //         throw NotFound();
+    //     }
+    // }
+    // else if (cmd.method == CommandInput::DELETE)
+    // {
+    //     if (cmd.type == Input::TASK)
+    //     {
+    //         handleDeleteTask(cmd.inputFields);
+    //     }
+    //     else
+    //     {
+    //         throw NotFound();
+    //     }
+    // }
+    // else if (cmd.method == CommandInput::PUT)
+    // {
+    //     if (cmd.type == Input::TASK)
+    //     {
+    //         handleEditTask(cmd.inputFields);
+    //     }
+    //     else
+    //     {
+    //         throw NotFound();
+    //     }
+    // }
+    // else if (cmd.method == CommandInput::GET)
+    // {
+    //     if (cmd.type == Input::REPORT)
+    //     {
+    //         handleReport(cmd.inputFields);
+    //     }
+    //     else
+    //     {
+    //         throw NotFound();
+    //     }
+    // }
     else
     {
         throw BadRequest();
@@ -238,56 +238,115 @@ void System::handleCreateEvent(const map<string, string> &inputFields)
         print(Message::BAD_REQUEST);
     }
 }
+void System::handleCreatePeriodicEvent(const map<string, string> &inputFields)
+{
+    if (!currentUser)
+    {
+        throw PermissionDenied();
+    }
+    if (!inputFields.count(EventInput::START_DATE) || !inputFields.count(EventInput::END_DATE) ||
+        !inputFields.count(EventInput::START_TIME) || !inputFields.count(EventInput::DURATION) ||
+        !inputFields.count(EventInput::TITLE) || !inputFields.count(EventInput::TYPE))
+    {
+        throw BadRequest();
+    }
 
-// shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, string> &inputFields)
-// {
-//     Date startDate = Date().makeDate(inputFields.at(EventInput::START_DATE));
-//     Date endDate = Date().makeDate(inputFields.at(EventInput::END_DATE));
-//     int startHour = stoi(inputFields.at(EventInput::START_TIME));
-//     int duration = stoi(inputFields.at(EventInput::DURATION));
-//     string title = inputFields.at(EventInput::TITLE);
-//     string description = inputFields.count(EventInput::DESCRIPTION) ? inputFields.at(EventInput::DESCRIPTION) : Sign::EMPTY;
-//     string type = inputFields.at(EventInput::TYPE);
+    try
+    {
+        shared_ptr<PeriodicEvent> newEvent = buildPeriodicEventFromInput(inputFields);
+        Date startDate = newEvent->getStartDate();
+        Date endDate = newEvent->getEndDate();
+        int startHour = newEvent->getStartHour();
+        int duration = newEvent->getDuration();
+        string title = newEvent->getTitle();
+        string description = newEvent->getDescription();
 
-//     if (type == Periodic::DAILY)
-//     {
-//         return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration);
-//     }
-//     else if (type == Periodic::WEEKLY)
-//     {
-//         if (!inputFields.count(EventInput::WEEK_DAYS))
-//             throw BadRequest();
-//         vector<string> weekDays;
-//         stringstream ss(inputFields.at(EventInput::WEEK_DAYS));
-//         string day;
-//         while (getline(ss, day, Sign::COMMA))
-//         {
-//             weekDays.push_back(day);
-//         }
-//         if (weekDays.empty())
-//         {
-//             throw BadRequest();
-//         }
-//         return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, weekDays);
-//     }
-//     else if (type == Periodic::MONTHLY)
-//     {
-//         if (!inputFields.count(EventInput::DAY))
-//         {
-//             throw BadRequest();
-//         }
-//         int monthDay = stoi(inputFields.at(EventInput::DAY));
-//         if (monthDay < Time::ONE_DAY || monthDay > Time::DAYS_IN_MONTH)
-//         {
-//             throw BadRequest();
-//         }
-//         return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, monthDay);
-//     }
-//     else
-//     {
-//         throw BadRequest();
-//     }
-// }
+        bool foundHoliday = false;
+        for (Date current = startDate; !(current > endDate); current = current.nextDay())
+        {
+            if (!occursOnThisDay(newEvent.get(), current))
+            {
+                continue;
+            }
+            if (hasOverlapWithExisting(currentUser.get(), title, description, current, startHour, duration))
+            {
+                print(Message::OVERLAP);
+                return;
+            }
+            if (this->isHoliday(current))
+            {
+                foundHoliday = true;
+            }
+        }
+        currentUser->addEvent(newEvent);
+        if (foundHoliday)
+        {
+            print(Message::HOLIDAY_FOUND);
+        }
+        else
+        {
+            print(Message::OK);
+        }
+    }
+    catch (const ErrorMessage &exception)
+    {
+        print(exception.what());
+    }
+    catch (...)
+    {
+        print(Message::BAD_REQUEST);
+    }
+}
+
+shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, string> &inputFields)
+{
+    Date startDate = Date().makeDate(inputFields.at(EventInput::START_DATE));
+    Date endDate = Date().makeDate(inputFields.at(EventInput::END_DATE));
+    int startHour = stoi(inputFields.at(EventInput::START_TIME));
+    int duration = stoi(inputFields.at(EventInput::DURATION));
+    string title = inputFields.at(EventInput::TITLE);
+    string description = inputFields.count(EventInput::DESCRIPTION) ? inputFields.at(EventInput::DESCRIPTION) : Sign::EMPTY;
+    string type = inputFields.at(EventInput::TYPE);
+
+    if (type == Periodic::DAILY)
+    {
+        return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration);
+    }
+    else if (type == Periodic::WEEKLY)
+    {
+        if (!inputFields.count(EventInput::WEEK_DAYS))
+            throw BadRequest();
+        vector<string> weekDays;
+        stringstream ss(inputFields.at(EventInput::WEEK_DAYS));
+        string day;
+        while (getline(ss, day, Sign::COMMA))
+        {
+            weekDays.push_back(day);
+        }
+        if (weekDays.empty())
+        {
+            throw BadRequest();
+        }
+        return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, weekDays);
+    }
+    else if (type == Periodic::MONTHLY)
+    {
+        if (!inputFields.count(EventInput::DAY))
+        {
+            throw BadRequest();
+        }
+        int monthDay = stoi(inputFields.at(EventInput::DAY));
+        if (monthDay < Time::ONE_DAY || monthDay > Time::DAYS_IN_MONTH)
+        {
+            throw BadRequest();
+        }
+        return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, monthDay);
+    }
+    else
+    {
+        throw BadRequest();
+    }
+}
 
 // bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
 // {
@@ -326,65 +385,6 @@ bool hasOverlapWithExisting(const User *user, const string &title, const string 
     return false;
 }
 
-// void System::handleCreatePeriodicEvent(const map<string, string> &inputFields)
-// {
-//     if (!currentUser)
-//     {
-//         throw PermissionDenied();
-//     }
-//     if (!inputFields.count(EventInput::START_DATE) || !inputFields.count(EventInput::END_DATE) ||
-//         !inputFields.count(EventInput::START_TIME) || !inputFields.count(EventInput::DURATION) ||
-//         !inputFields.count(EventInput::TITLE) || !inputFields.count(EventInput::TYPE))
-//     {
-//         throw BadRequest();
-//     }
-
-//     try
-//     {
-//         shared_ptr<PeriodicEvent> newEvent = buildPeriodicEventFromInput(inputFields);
-//         Date startDate = newEvent->getStartDate();
-//         Date endDate = newEvent->getEndDate();
-//         int startHour = newEvent->getStartHour();
-//         int duration = newEvent->getDuration();
-//         string title = newEvent->getTitle();
-//         string description = newEvent->getDescription();
-
-//         bool foundHoliday = false;
-//         for (Date current = startDate; !(current > endDate); current = current.nextDay())
-//         {
-//             if (!occursOnThisDay(newEvent.get(), current))
-//             {
-//                 continue;
-//             }
-//             if (hasOverlapWithExisting(currentUser.get(), title, description, current, startHour, duration))
-//             {
-//                 print(Message::OVERLAP);
-//                 return;
-//             }
-//             if (this->isHoliday(current))
-//             {
-//                 foundHoliday = true;
-//             }
-//         }
-//         currentUser->addEvent(newEvent);
-//         if (foundHoliday)
-//         {
-//             print(Message::HOLIDAY_FOUND);
-//         }
-//         else
-//         {
-//             print(Message::OK);
-//         }
-//     }
-//     catch (const ErrorMessage &exception)
-//     {
-//         print(exception.what());
-//     }
-//     catch (...)
-//     {
-//         print(Message::BAD_REQUEST);
-//     }
-// }
 
 // bool System::isHoliday(const Date &date) const
 // {

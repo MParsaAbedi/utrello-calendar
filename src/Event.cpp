@@ -11,21 +11,21 @@ NormalEvent::NormalEvent(const string &title, const string &description, const D
 {
     id = ++normalIdCounter;
 }
-// PeriodicEvent::PeriodicEvent(const string &title, const string &description, const Date &startDate, const Date &endDate, int startHour, int duration)
-//     : Event(title, description, startHour, duration), eventType(DAILY), startDate(startDate), endDate(endDate), monthDay(0)
-// {
-//     id = ++periodicIdCounter;
-// }
-// PeriodicEvent::PeriodicEvent(const string &title, const string &description, const Date &startDate, const Date &endDate, int startHour, int duration, const vector<string> &weekDays)
-//     : Event(title, description, startHour, duration), eventType(WEEKLY), startDate(startDate), endDate(endDate), weekDays(weekDays), monthDay(0)
-// {
-//     id = ++periodicIdCounter;
-// }
-// PeriodicEvent::PeriodicEvent(const string &title, const string &description, const Date &startDate, const Date &endDate, int startHour, int duration, int monthDay)
-//     : Event(title, description, startHour, duration), eventType(MONTHLY), startDate(startDate), endDate(endDate), monthDay(monthDay)
-// {
-//     id = ++periodicIdCounter;
-// }
+PeriodicEvent::PeriodicEvent(const string &title, const string &description, const Date &startDate, const Date &endDate, int startHour, int duration)
+    : Event(title, description, startHour, duration), eventType(DAILY), startDate(startDate), endDate(endDate), monthDay(0)
+{
+    id = ++periodicIdCounter;
+}
+PeriodicEvent::PeriodicEvent(const string &title, const string &description, const Date &startDate, const Date &endDate, int startHour, int duration, const vector<string> &weekDays)
+    : Event(title, description, startHour, duration), eventType(WEEKLY), startDate(startDate), endDate(endDate), weekDays(weekDays), monthDay(0)
+{
+    id = ++periodicIdCounter;
+}
+PeriodicEvent::PeriodicEvent(const string &title, const string &description, const Date &startDate, const Date &endDate, int startHour, int duration, int monthDay)
+    : Event(title, description, startHour, duration), eventType(MONTHLY), startDate(startDate), endDate(endDate), monthDay(monthDay)
+{
+    id = ++periodicIdCounter;
+}
 
 bool isTimeOverlap(int start1, int duration1, int start2, int duration2)
 {
@@ -34,29 +34,29 @@ bool isTimeOverlap(int start1, int duration1, int start2, int duration2)
     return (start1 < end2 && start2 < end1);
 }
 
-// bool PeriodicEvent::occursOnDate(const Date &date) const
-// {
-//     switch (getType())
-//     {
-//     case PeriodicEvent::DAILY:
-//         return true;
-//     case PeriodicEvent::WEEKLY:
-//     {
-//         string weekDayName = WeekDay::NAME[date.getWeekday()];
-//         for (const auto &wd : getWeekDays())
-//         {
-//             if (wd == weekDayName)
-//             {
-//                 return true;
-//             }
-//         }
-//         return false;
-//     }
-//     case PeriodicEvent::MONTHLY:
-//         return date.getDay() == getMonthDay();
-//     }
-//     return false;
-// }
+bool PeriodicEvent::occursOnDate(const Date &date) const
+{
+    switch (getType())
+    {
+    case PeriodicEvent::DAILY:
+        return true;
+    case PeriodicEvent::WEEKLY:
+    {
+        string weekDayName = WeekDay::NAME[date.getWeekday()];
+        for (const auto &wd : getWeekDays())
+        {
+            if (wd == weekDayName)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    case PeriodicEvent::MONTHLY:
+        return date.getDay() == getMonthDay();
+    }
+    return false;
+}
 
 bool NormalEvent::checkOverlap(const Event &other) const
 {
@@ -94,23 +94,23 @@ bool NormalEvent::checkOverlap(const Event &other) const
 //     return false;
 // }
 
-// PeriodicEvent::Type PeriodicEvent::getType() const
-// {
-//     return eventType;
-// }
-// const Date &PeriodicEvent::getStartDate() const
-// {
-//     return startDate;
-// }
-// const Date &PeriodicEvent::getEndDate() const
-// {
-//     return endDate;
-// }
-// const vector<string> &PeriodicEvent::getWeekDays() const
-// {
-//     return weekDays;
-// }
-// int PeriodicEvent::getMonthDay() const
-// {
-//     return monthDay;
-// }
+PeriodicEvent::Type PeriodicEvent::getType() const
+{
+    return eventType;
+}
+const Date &PeriodicEvent::getStartDate() const
+{
+    return startDate;
+}
+const Date &PeriodicEvent::getEndDate() const
+{
+    return endDate;
+}
+const vector<string> &PeriodicEvent::getWeekDays() const
+{
+    return weekDays;
+}
+int PeriodicEvent::getMonthDay() const
+{
+    return monthDay;
+}
