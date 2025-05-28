@@ -1,4 +1,4 @@
-#include "Command.hpp"
+#include "Input.hpp"
 
 LoadCommand::LoadCommand(const string &input)
 {
@@ -32,7 +32,7 @@ void LoadCommand::getInputCommand(const string &input)
             {
                 if (!(inputStream >> token))
                     throw BadRequest();
-                value += " " + token;
+                value += Sign::SPACE + token;
             }
             if (value.back() ==  Sign::DOUBLE_QUOTE)
             {
