@@ -3,46 +3,46 @@
 
 #include "Global.hpp"
 
-class AppException : public runtime_error
+class ErrorMessage : public runtime_error
 {
 public:
     using runtime_error::runtime_error;
 };
 
-class BadRequest : public AppException
+class BadRequest : public ErrorMessage
 {
 public:
-    BadRequest() : AppException("Bad Request") {}
+    BadRequest() : ErrorMessage(Message::BAD_REQUEST) {}
 };
 
-class NotFound : public AppException
+class NotFound : public ErrorMessage
 {
 public:
-    NotFound() : AppException("Not Found") {}
+    NotFound() : ErrorMessage(Message::NOT_FOUND) {}
 };
 
-class PermissionDenied : public AppException
+class PermissionDenied : public ErrorMessage
 {
 public:
-    PermissionDenied() : AppException("Permission Denied") {}
+    PermissionDenied() : ErrorMessage(Message::PERMISSION_DENIED) {}
 };
 
-class Overlap : public AppException
+class Overlap : public ErrorMessage
 {
 public:
-    Overlap() : AppException("Overlap") {}
+    Overlap() : ErrorMessage(Message::OVERLAP) {}
 };
 
-class HolidayFound : public AppException
+class HolidayFound : public ErrorMessage
 {
 public:
-    HolidayFound() : AppException("Holiday Found") {}
+    HolidayFound() : ErrorMessage(Message::HOLIDAY_FOUND) {}
 };
 
-class Empty : public AppException
+class Empty : public ErrorMessage
 {
 public:
-    Empty() : AppException("Empty") {}
+    Empty() : ErrorMessage(Message::EMPTY) {}
 };
 
 #endif
