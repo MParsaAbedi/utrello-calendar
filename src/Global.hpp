@@ -41,6 +41,7 @@ namespace Input
     const string SIGNUP = "signup";
     const string LOGOUT = "logout";
     const string REPORT = "report";
+    const string JOIN_EVENT = "join_event";
 
 }
 namespace Message

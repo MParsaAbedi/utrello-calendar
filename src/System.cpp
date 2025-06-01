@@ -55,131 +55,138 @@ void System::handleCommand(const Command &cmd)
 {
     if (cmd.method == CommandInput::POST)
     {
-        if (cmd.type == Input::SIGNUP)
-        {
-            handleSignup(cmd.inputFields);
-        }
-        else if (cmd.type == Input::LOGIN)
-        {
-            handleLogin(cmd.inputFields);
-        }
-        else if (cmd.type == Input::LOGOUT)
-        {
-            handleLogout();
-        }
-        else if (cmd.type == Input::EVENT)
-        {
-            handleCreateEvent(cmd.inputFields);
-        }
-        else if (cmd.type == Input::PERIODIC_EVENT)
-        {
-            handleCreatePeriodicEvent(cmd.inputFields);
-        }
-
-        else if (cmd.type == Input::TASK)
-        {
-            handleCreateTask(cmd.inputFields);
-        }
-        else
-        {
-            throw NotFound();
-        }
+        handlePostCommand(cmd);
     }
     else if (cmd.method == CommandInput::DELETE)
     {
-        if (cmd.type == Input::TASK)
-        {
-            handleDeleteTask(cmd.inputFields);
-        }
-        else
-        {
-            throw NotFound();
-        }
+        handleDeleteCommand(cmd);
     }
     else if (cmd.method == CommandInput::PUT)
     {
-        if (cmd.type == Input::TASK)
-        {
-            handleEditTask(cmd.inputFields);
-        }
-        else
-        {
-            throw NotFound();
-        }
+        handlePutCommand(cmd);
     }
     else if (cmd.method == CommandInput::GET)
     {
-        if (cmd.type == Input::REPORT)
-        {
-            handleReport(cmd.inputFields);
-        }
-        else
-        {
-            throw NotFound();
-        }
+        handleGetCommand(cmd);
     }
     else
     {
         throw BadRequest();
     }
+}
+void System::handlePostCommand(const Command &cmd)
+{
+    cmd.type == Input::SIGNUP           ? (handleSignup(cmd.inputFields))
+    : cmd.type == Input::LOGIN          ? (handleLogin(cmd.inputFields))
+    : cmd.type == Input::LOGOUT         ? (handleLogout())
+    : cmd.type == Input::EVENT          ? (handleCreateEvent(cmd.inputFields))
+    : cmd.type == Input::PERIODIC_EVENT ? (handleCreatePeriodicEvent(cmd.inputFields))
+    : cmd.type == Input::TASK           ? (handleCreateTask(cmd.inputFields))
+    : cmd.type == Input::JOIN_EVENT     ? (handleJoinEvent(cmd.inputFields))
+                                        : throw NotFound();
+}
+void System::handleJoinEvent(const map<string, string> &inputFields)
+{
+    
+}
+void System::handleDeleteCommand(const Command &cmd)
+{
+    cmd.type == Input::TASK ? handleDeleteTask(cmd.inputFields) : throw NotFound();
+}
+void System::handlePutCommand(const Command &cmd)
+{
+    cmd.type == Input::TASK ? handleEditTask(cmd.inputFields) : throw NotFound();
+}
+
+void System::handleGetCommand(const Command &cmd)
+{
+    cmd.type == Input::REPORT ? handleReport(cmd.inputFields) : throw NotFound();
 }
 void System::handleSignup(const map<string, string> &inputFields)
 {
-    if (currentUser == nullptr)
-    {
-        if (!inputFields.count(UserInfo::USERNAME) || !inputFields.count(UserInfo::PASSWORD))
-        {
-            throw BadRequest();
-        }
-
-        const string &username = inputFields.at(UserInfo::USERNAME);
-        for (const auto &user : users)
-        {
-            if (user->getUsername() == username)
-            {
-                throw BadRequest();
-            }
-        }
-        shared_ptr<User> newUser = make_shared<User>(username, inputFields.at(UserInfo::PASSWORD));
-        users.push_back(newUser);
-        currentUser = newUser;
-        print(Message::OK);
-    }
-    else
+    if (currentUser != nullptr)
     {
         throw PermissionDenied();
     }
+    vector<string> fileds = {UserInfo::USERNAME, UserInfo::PASSWORD};
+    if (!checkFileds(inputFields, fileds))
+    {
+        throw BadRequest();
+    }
+    const string &username = inputFields.at(UserInfo::USERNAME);
+    if (usernameExists(username))
+    {
+        throw BadRequest();
+    }
+    createAndSetCurrentUser(username, inputFields.at(UserInfo::PASSWORD));
+    print(Message::OK);
+}
+bool System::checkFileds(const map<string, string> &inputFields, const vector<string> &fileds)
+{
+    for (const auto &field : fileds)
+    {
+        if (!inputFields.count(field))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool System::usernameExists(const string &username)
+{
+    for (const auto &user : users)
+    {
+        if (user->getUsername() == username)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void System::createAndSetCurrentUser(const string &username, const string &password)
+{
+    shared_ptr<User> newUser = make_shared<User>(username, password);
+    users.push_back(newUser);
+    currentUser = newUser;
 }
 void System::handleLogin(const map<string, string> &inputFields)
 {
-    if (!inputFields.count(UserInfo::USERNAME) || !inputFields.count(UserInfo::PASSWORD))
+    vector<string> fileds = {UserInfo::USERNAME, UserInfo::PASSWORD};
+    if (!checkFileds(inputFields, fileds))
+    {
         throw BadRequest();
-
+    }
     if (currentUser)
     {
         throw PermissionDenied();
     }
     string username = inputFields.at(UserInfo::USERNAME);
     string password = inputFields.at(UserInfo::PASSWORD);
+    shared_ptr<User> user = findUserByUsername(username);
+    if (!user)
+    {
+        throw NotFound();
+    }
+    if (!user->checkPassword(password))
+    {
+        throw PermissionDenied();
+    }
+    currentUser = user;
+    print(Message::OK);
+}
+shared_ptr<User> System::findUserByUsername(const string &username)
+{
     for (const auto &user : users)
     {
         if (user->getUsername() == username)
         {
-            if (user->checkPassword(password))
-            {
-                currentUser = user;
-                print(Message::OK);
-                return;
-            }
-            else
-            {
-                throw PermissionDenied();
-            }
+            return user;
         }
     }
-    throw NotFound();
+    return nullptr;
 }
-
 void System::handleLogout()
 {
     if (!currentUser)
@@ -189,14 +196,25 @@ void System::handleLogout()
     currentUser = nullptr;
     print(Message::OK);
 }
-
+bool System::hasEventOverlap(const shared_ptr<NormalEvent> &newEvent)
+{
+    for (const auto &existingEvent : currentUser->getEvents())
+    {
+        if (existingEvent->checkOverlap(*newEvent) || newEvent->checkOverlap(*existingEvent))
+        {
+            return true;
+        }
+    }
+    return false;
+}
 void System::handleCreateEvent(const map<string, string> &inputFields)
 {
     if (!currentUser)
     {
         throw PermissionDenied();
     }
-    if (!inputFields.count(EventInput::DATE) || !inputFields.count(EventInput::START_TIME) || !inputFields.count(EventInput::DURATION) || !inputFields.count(EventInput::TITLE))
+    vector<string> fileds = {EventInput::DATE, EventInput::START_TIME, EventInput::DURATION, EventInput::TITLE};
+    if (!checkFileds(inputFields, fileds))
     {
         throw BadRequest();
     }
@@ -211,15 +229,11 @@ void System::handleCreateEvent(const map<string, string> &inputFields)
         }
         string title = inputFields.at(EventInput::TITLE);
         string description = inputFields.count(EventInput::DESCRIPTION) ? inputFields.at(EventInput::DESCRIPTION) : Sign::EMPTY;
-
         shared_ptr<NormalEvent> newEvent = make_shared<NormalEvent>(title, description, date, startHour, duration);
-        for (const auto &existingEvent : currentUser->getEvents())
+        if (hasEventOverlap(newEvent))
         {
-            if (existingEvent->checkOverlap(*newEvent) || newEvent->checkOverlap(*existingEvent))
-            {
-                print(Message::OVERLAP);
-                return;
-            }
+            print(Message::OVERLAP);
+            return;
         }
         if (this->isHoliday(date))
         {
@@ -238,7 +252,7 @@ void System::handleCreateEvent(const map<string, string> &inputFields)
         print(Message::BAD_REQUEST);
     }
 }
-bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
+bool System::occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
 {
     switch (periodic->getType())
     {
@@ -262,7 +276,7 @@ bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
     return false;
 }
 
-bool hasOverlapWithExisting(const User *user, const string &title, const string &description, const Date &date, int startHour, int duration)
+bool System::hasOverlapWithExisting(const User *user, const string &title, const string &description, const Date &date, int startHour, int duration)
 {
     shared_ptr<NormalEvent> tempNormal = make_shared<NormalEvent>(title, description, date, startHour, duration);
     for (const auto &existingEvent : user->getEvents())
@@ -280,13 +294,12 @@ void System::handleCreatePeriodicEvent(const map<string, string> &inputFields)
     {
         throw PermissionDenied();
     }
-    if (!inputFields.count(EventInput::START_DATE) || !inputFields.count(EventInput::END_DATE) ||
-        !inputFields.count(EventInput::START_TIME) || !inputFields.count(EventInput::DURATION) ||
-        !inputFields.count(EventInput::TITLE) || !inputFields.count(EventInput::TYPE))
+    vector<string> fileds = {EventInput::START_DATE, EventInput::END_DATE, EventInput::START_TIME,
+                             EventInput::DURATION, EventInput::TITLE, EventInput::TYPE};
+    if (!checkFileds(inputFields, fileds))
     {
         throw BadRequest();
     }
-
     try
     {
         shared_ptr<PeriodicEvent> newEvent = buildPeriodicEventFromInput(inputFields);
@@ -601,7 +614,7 @@ void System::printTask(const ReportItem &it)
     print(outPut.str());
 }
 
-vector<ReportItem> collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *system)
+vector<ReportItem> System::collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *system)
 {
     vector<ReportItem> items;
     if (!filterType.empty() && filterType != Input::PERIODIC_EVENT)
@@ -685,7 +698,7 @@ vector<ReportItem> collectTasks(const User &user, const Date &startDate, const D
     return items;
 }
 
-void sortItems(vector<ReportItem> &items)
+void System::sortItems(vector<ReportItem> &items)
 {
     sort(items.begin(), items.end(), [](const ReportItem &a, const ReportItem &b)
          {if (!(a.date == b.date)) { return a.date < b.date; }
