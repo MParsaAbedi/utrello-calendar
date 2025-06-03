@@ -9,6 +9,7 @@
 #include "Event.hpp"
 #include "EventNormal.hpp"
 #include "EventPeriodic.hpp"
+#include "EventShared.hpp"
 
 struct ReportItem
 {
@@ -58,7 +59,10 @@ private:
     bool checkWeekDay(vector<string> weekDays);
     bool hasHolidayInPeriodicEvent(const shared_ptr<PeriodicEvent> &event);
     bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date);
-    void handleJoinEvent(const map<string, string> &inputFields);
+    void handleSharedEvent(const map<string, string> &inputFields);
+    vector<string> makeGuests(const string &guestsStr);
+    void addPendingSharedEventToGuests(const shared_ptr<SharedEvent> &event, const vector<string> &guests);
+    shared_ptr<SharedEvent> createSharedEvent(const map<string, string> &inputFields);
     void handleCreateTask(const map<string, string> &inputFields);
     void handleDeleteTask(const map<string, string> &inputFields);
     void handleEditTask(const map<string, string> &inputFields);
@@ -83,6 +87,8 @@ private:
     vector<shared_ptr<Date>> holidays;
     vector<shared_ptr<User>> users;
     shared_ptr<User> currentUser = nullptr;
+    vector<shared_ptr<SharedEvent>> pendingSharedEvents;
+    int nextSharedEventId = 0;
 };
 
 #endif

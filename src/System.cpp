@@ -85,13 +85,13 @@ void System::handlePostCommand(const Command &cmd)
     : cmd.type == Input::EVENT          ? (handleCreateEvent(cmd.inputFields))
     : cmd.type == Input::PERIODIC_EVENT ? (handleCreatePeriodicEvent(cmd.inputFields))
     : cmd.type == Input::TASK           ? (handleCreateTask(cmd.inputFields))
-    : cmd.type == Input::JOIN_EVENT     ? (handleJoinEvent(cmd.inputFields))
-                                    // : cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmJoinEvent(cmd.inputFields))
-                                    // : cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectJoinEvent(cmd.inputFields))
+    : cmd.type == Input::JOIN_EVENT     ? (handleSharedEvent(cmd.inputFields))
+                                    // : cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
+                                    // : cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
                                     : throw NotFound();
 }
 
-void System::handleJoinEvent(const map<string, string> &inputFields)
+void System::handleSharedEvent(const map<string, string> &inputFields)
 {
 }
 
@@ -108,7 +108,7 @@ void System::handlePutCommand(const Command &cmd)
 void System::handleGetCommand(const Command &cmd)
 {
     cmd.type == Input::REPORT ? handleReport(cmd.inputFields)
-                              // : cmd.type == Input::JOIN_EVENT ? handleViewJoinEvents()
+                              // : cmd.type == Input::JOIN_EVENT ? handleViewSharedEvents()
                               : throw NotFound();
 }
 
@@ -442,6 +442,7 @@ bool System::checkWeekDay(vector<string> weekDays)
     }
     return count;
 }
+
 shared_ptr<PeriodicEvent> System::createWeeklyEvent(const map<string, string> &inputFields, const string &title, const string &description,
                                                     const Date &startDate, const Date &endDate, int startHour, int duration)
 {
@@ -608,6 +609,97 @@ void System::validateEditTaskFields(const map<string, string> &inputFields)
     }
     throw BadRequest();
 }
+shared_ptr<SharedEvent> System::createSharedEvent(const map<string, string> &inputFields)
+{
+    vector<string> guests = makeGuests(inputFields.at(JoinEvent::GUESTS));
+    Date date = Date().makeDate(inputFields.at(JoinEvent::DATE));
+    int startHour = stoi(inputFields.at(JoinEvent::START_TIME));
+    int endHour = stoi(inputFields.at(JoinEvent::END_TIME));
+    string title = inputFields.at(JoinEvent::TITLE);
+    string description = inputFields.count(JoinEvent::DESCRIPTION) ? inputFields.at(JoinEvent::DESCRIPTION) : Sign::EMPTY;
+    if (startHour < Number::ZERO || startHour > Time::HOURS_IN_DAY - 1 || endHour < Number::ONE ||
+        endHour > Time::HOURS_IN_DAY || startHour >= endHour)
+    {
+        throw BadRequest();
+    }
+    nextSharedEventId++;
+    auto newEvent = make_shared<SharedEvent>(title, description, date,
+                                             startHour, endHour, guests, nextSharedEventId);
+    newEvent->setHostUsername(currentUser->getUsername());
+}
+
+void System::handleSharedEvent(const map<string, string> &inputFields)
+{
+    checkLogin();
+    vector<string> requiredFields = {JoinEvent::GUESTS, JoinEvent::DATE, JoinEvent::START_TIME, JoinEvent::END_TIME, JoinEvent::TITLE};
+    if (!checkFileds(inputFields, requiredFields))
+    {
+        throw BadRequest();
+    }
+    try
+    {
+        auto newEvent = createSharedEvent(inputFields);
+        if (isHoliday(newEvent->getDate()))
+        {
+            nextSharedEventId--;
+            print(Message::HOLIDAY_FOUND);
+            return;
+        }
+        bool hasOverlap = hasJoinEventOverlap(newEvent, currentUser->getUsername());
+        if (hasOverlap)
+        {
+            nextSharedEventId--;
+            print(Message::OVERLAP);
+            return;
+        }
+        addPendingSharedEventToGuests(newEvent, newEvent->getGuests());
+        print(Message::OK);
+    }
+    catch (const ErrorMessage &e)
+    {
+        throw;
+    }
+    catch (...)
+    {
+        throw BadRequest();
+    }
+}
+
+void System::addPendingSharedEventToGuests(const shared_ptr<SharedEvent> &event, const vector<string> &guests)
+{
+    for (const auto &guestName : guests)
+    {
+        auto guest = findUserByUsername(guestName);
+        if (guest)
+        {
+            guest->addPendingSharedEvent(event);
+        }
+    }
+}
+
+vector<string> System::makeGuests(const string &guestsStr)
+{
+    vector<string> guests;
+    istringstream ss(guestsStr);
+    string guest;
+    while (getline(ss, guest, Sign::COMMA))
+    {
+        if (guest == currentUser->getUsername())
+        {
+            throw BadRequest();
+        }
+        if (!findUserByUsername(guest))
+        {
+            throw NotFound();
+        }
+        guests.push_back(guest);
+    }
+    if (guests.empty())
+    {
+        throw BadRequest();
+    }
+    return guests;
+}
 
 void System::printReportItems(const vector<ReportItem> &items)
 {
@@ -629,6 +721,10 @@ void System::printReportItems(const vector<ReportItem> &items)
         else if (it.type == TypeOf::TASK)
         {
             printTask(it);
+        }
+        else if(it.type == TypeOf::JOIN_EVENT)
+        {
+            printJoinEvent(it);
         }
     }
 }
