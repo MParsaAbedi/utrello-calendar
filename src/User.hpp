@@ -5,6 +5,8 @@
 #include "Event.hpp"
 #include "Error.hpp"
 #include "Task.hpp"
+#include "EventShared.hpp"
+
 class User
 {
 public:
@@ -17,11 +19,16 @@ public:
     vector<shared_ptr<Task>> getTasks() const;
     bool removeTask(int taskId);
     bool editTask(int taskId, const map<string, string> &newFields);
+    void addPendingJoinEvent(const shared_ptr<Event> &event);
+    void removePendingJoinEvent(int eventId);
+    vector<shared_ptr<Event>> getPendingJoinEvents() const;
+    bool removeEventById(int eventId);
 private:
     string username;
     string password;
     vector<shared_ptr<Event>> events;
     vector<shared_ptr<Task>> tasks;
+    vector<shared_ptr<Event>> pendingJoinEvents;
     int taskIdCounter = 0;
 };
 
