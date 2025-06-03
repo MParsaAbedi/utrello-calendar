@@ -79,16 +79,16 @@ void System::handleCommand(const Command &cmd)
 
 void System::handlePostCommand(const Command &cmd)
 {
-    cmd.type == Input::SIGNUP               ? (handleSignup(cmd.inputFields))
-    : cmd.type == Input::LOGIN              ? (handleLogin(cmd.inputFields))
-    : cmd.type == Input::LOGOUT             ? (handleLogout())
-    : cmd.type == Input::EVENT              ? (handleCreateEvent(cmd.inputFields))
-    : cmd.type == Input::PERIODIC_EVENT     ? (handleCreatePeriodicEvent(cmd.inputFields))
-    : cmd.type == Input::TASK               ? (handleCreateTask(cmd.inputFields))
-    : cmd.type == Input::JOIN_EVENT         ? (handleSharedEvent(cmd.inputFields))
-    //: cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
-    //: cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
-                                            : throw NotFound();
+    cmd.type == Input::SIGNUP           ? (handleSignup(cmd.inputFields))
+    : cmd.type == Input::LOGIN          ? (handleLogin(cmd.inputFields))
+    : cmd.type == Input::LOGOUT         ? (handleLogout())
+    : cmd.type == Input::EVENT          ? (handleCreateEvent(cmd.inputFields))
+    : cmd.type == Input::PERIODIC_EVENT ? (handleCreatePeriodicEvent(cmd.inputFields))
+    : cmd.type == Input::TASK           ? (handleCreateTask(cmd.inputFields))
+    : cmd.type == Input::JOIN_EVENT     ? (handleSharedEvent(cmd.inputFields))
+                                    //: cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
+                                    //: cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
+                                    : throw NotFound();
 }
 
 void System::handleDeleteCommand(const Command &cmd)
@@ -104,7 +104,7 @@ void System::handlePutCommand(const Command &cmd)
 void System::handleGetCommand(const Command &cmd)
 {
     cmd.type == Input::REPORT       ? handleReport(cmd.inputFields)
-    //: cmd.type == Input::JOIN_EVENT ? handleViewSharedEvents()
+    : cmd.type == Input::JOIN_EVENT ? handleViewSharedEvents()
                                     : throw NotFound();
 }
 
@@ -979,6 +979,49 @@ vector<ReportItem> System::collectSharedEvent(const User &user, const Date &star
     return items;
 }
 
+void System::handleViewSharedEvents()
+{
+    checkLogin();
+    auto joinEvents = collectPendingSharedEventForCurrentUser();
+    printWitingSharedEvent(joinEvents);
+}
+
+vector<shared_ptr<SharedEvent>> System::collectPendingSharedEventForCurrentUser()
+{
+    const auto &pendingEvents = currentUser->getPendingSharedEvent();
+    vector<shared_ptr<SharedEvent>> sharedEvents;
+    for (const auto &event : pendingEvents)
+    {
+        if (auto sharedEvent = dynamic_pointer_cast<SharedEvent>(event))
+        {
+            sharedEvents.push_back(sharedEvent);
+        }
+    }
+    return sharedEvents;
+}
+void System::printWitingSharedEvent(const vector<shared_ptr<SharedEvent>> &joinEvents)
+{
+    if (joinEvents.empty())
+    {
+        print(Message::EMPTY);
+        return;
+    }
+    vector<shared_ptr<SharedEvent>> sortedEvents = joinEvents;
+    sort(sortedEvents.begin(), sortedEvents.end(),
+         [](const auto &a, const auto &b)
+         { return a->getId() < b->getId(); });
+    for (const auto &event : sortedEvents)
+    {
+        ostringstream output;
+        output << event->getId() << ": \"" << event->getTitle() << "\" - "
+               << setfill('0') << setw(4) << event->getDate().getYear() << "/"
+               << setw(2) << event->getDate().getMonth() << "/"
+               << setw(2) << event->getDate().getDay() << " - "
+               << event->getStartHour() << " - "
+               << event->getEndHour();
+        print(output.str());
+    }
+}
 void System::sortItems(vector<ReportItem> &items)
 {
     sort(items.begin(), items.end(), [](const ReportItem &a, const ReportItem &b)
