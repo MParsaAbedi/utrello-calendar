@@ -42,7 +42,8 @@ namespace Input
     const string LOGOUT = "logout";
     const string REPORT = "report";
     const string JOIN_EVENT = "join_event";
-
+    const string CONFIRM_JOIN_EVENT = "confirm_join_event";
+    const string REJECT_JOIN_EVENT = "reject_join_event";
 }
 namespace Message
 {
@@ -112,6 +113,16 @@ namespace Periodic
     const string WEEKLY = "Weekly";
     const string MONTHLY = "Monthly";
 }
+namespace JoinEvent
+{
+    const string GUESTS = "guests";
+    const string DATE = "date";
+    const string START_TIME = "start_time";
+    const string END_TIME = "end_time";
+    const string TITLE = "title";
+    const string DESCRIPTION = "description";
+    const string INVITATION_ID = "invitation_id";
+}
 namespace TaskInput
 {
     const string DATE = "date";
@@ -124,6 +135,7 @@ namespace TypeOf
     const string TASK = "task";
     const string EVENT = "event";
     const string PERIODIC_EVENT = "periodic_event";
+    const string JOIN_EVENT = "join_event";
 }
 namespace ReportPrint
 {
