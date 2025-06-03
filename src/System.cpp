@@ -86,7 +86,9 @@ void System::handlePostCommand(const Command &cmd)
     : cmd.type == Input::PERIODIC_EVENT ? (handleCreatePeriodicEvent(cmd.inputFields))
     : cmd.type == Input::TASK           ? (handleCreateTask(cmd.inputFields))
     : cmd.type == Input::JOIN_EVENT     ? (handleJoinEvent(cmd.inputFields))
-                                        : throw NotFound();
+                                    // : cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmJoinEvent(cmd.inputFields))
+                                    // : cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectJoinEvent(cmd.inputFields))
+                                    : throw NotFound();
 }
 
 void System::handleJoinEvent(const map<string, string> &inputFields)
@@ -105,7 +107,9 @@ void System::handlePutCommand(const Command &cmd)
 
 void System::handleGetCommand(const Command &cmd)
 {
-    cmd.type == Input::REPORT ? handleReport(cmd.inputFields) : throw NotFound();
+    cmd.type == Input::REPORT ? handleReport(cmd.inputFields)
+                              // : cmd.type == Input::JOIN_EVENT ? handleViewJoinEvents()
+                              : throw NotFound();
 }
 
 void System::handleSignup(const map<string, string> &inputFields)
@@ -423,21 +427,39 @@ shared_ptr<PeriodicEvent> System::createDailyEvent(const string &title, const st
     return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration);
 }
 
+bool System::checkWeekDay(vector<string> weekDays)
+{
+    int count = 0;
+    for (auto day : weekDays)
+    {
+        for (auto trueDay : WeekDay::NAME)
+        {
+            if (day == trueDay)
+            {
+                count++;
+            }
+        }
+    }
+    return count;
+}
 shared_ptr<PeriodicEvent> System::createWeeklyEvent(const map<string, string> &inputFields, const string &title, const string &description,
                                                     const Date &startDate, const Date &endDate, int startHour, int duration)
 {
     if (!inputFields.count(EventInput::WEEK_DAYS))
+    {
         throw BadRequest();
-
+    }
     vector<string> weekDays;
     stringstream ss(inputFields.at(EventInput::WEEK_DAYS));
     string day;
     while (getline(ss, day, Sign::COMMA))
+    {
         weekDays.push_back(day);
-
-    if (weekDays.empty())
+    }
+    if (weekDays.empty() || !checkWeekDay(weekDays))
+    {
         throw BadRequest();
-
+    }
     return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, weekDays);
 }
 
@@ -445,12 +467,14 @@ shared_ptr<PeriodicEvent> System::createMonthlyEvent(const map<string, string> &
                                                      const Date &startDate, const Date &endDate, int startHour, int duration)
 {
     if (!inputFields.count(EventInput::DAY))
+    {
         throw BadRequest();
-
+    }
     int monthDay = stoi(inputFields.at(EventInput::DAY));
     if (monthDay < Time::ONE_DAY || monthDay > Time::DAYS_IN_MONTH)
+    {
         throw BadRequest();
-
+    }
     return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration, monthDay);
 }
 
@@ -585,7 +609,6 @@ void System::validateEditTaskFields(const map<string, string> &inputFields)
     throw BadRequest();
 }
 
-
 void System::printReportItems(const vector<ReportItem> &items)
 {
     if (items.empty())
@@ -670,8 +693,9 @@ vector<ReportItem> System::collectPeriodicEvents(const User &user, const Date &s
     {
         PeriodicEvent *periodic = dynamic_cast<PeriodicEvent *>(event.get());
         if (!periodic)
+        {
             continue;
-
+        }
         string periodicTypeStr = getPeriodicTypeString(periodic->getType());
 
         addOccurrencesToReport(periodic, startDate, endDate, system, periodicTypeStr, items);
@@ -696,24 +720,26 @@ string System::getPeriodicTypeString(PeriodicEvent::Type type) const
     case PeriodicEvent::MONTHLY:
         return Periodic::MONTHLY;
     }
-    return "";
+    return Sign::EMPTY;
 }
 
-void System::addOccurrencesToReport(const PeriodicEvent *event,const Date &startDate,const Date &endDate,
-    const System *system,const string &periodicTypeStr,vector<ReportItem> &items)
+void System::addOccurrencesToReport(const PeriodicEvent *event, const Date &startDate, const Date &endDate,
+                                    const System *system, const string &periodicTypeStr, vector<ReportItem> &items)
 {
     for (Date currentDate = event->getStartDate(); !(currentDate > event->getEndDate()); currentDate = currentDate.nextDay())
     {
         if (currentDate < startDate || currentDate > endDate)
+        {
             continue;
-
+        }
         if (system->isHoliday(currentDate))
+        {
             continue;
-
+        }
         if (occursOnThisDay(event, currentDate))
         {
-            items.push_back({currentDate, event->getStartHour(),Number::ZERO, event->getId(),
-            TypeOf::PERIODIC_EVENT, event->getTitle(), event->getDescription(), event->getDuration(),periodicTypeStr});
+            items.push_back({currentDate, event->getStartHour(), Number::ZERO, event->getId(),
+                             TypeOf::PERIODIC_EVENT, event->getTitle(), event->getDescription(), event->getDuration(), periodicTypeStr});
         }
     }
 }
