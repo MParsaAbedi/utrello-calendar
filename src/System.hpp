@@ -62,6 +62,11 @@ private:
     void handleSharedEvent(const map<string, string> &inputFields);
     vector<string> makeGuests(const string &guestsStr);
     void addPendingSharedEventToGuests(const shared_ptr<SharedEvent> &event, const vector<string> &guests);
+    bool hasSharedEventOverlap(const shared_ptr<SharedEvent> &newEvent, const string &username);
+    bool hasSharedEventOverlapWithNormalEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user);
+    bool hasSharedEventOverlapWithPeriodicEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user);
+    bool hasSharedEventOverlapWithSharedEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user);
+
     shared_ptr<SharedEvent> createSharedEvent(const map<string, string> &inputFields);
     void handleCreateTask(const map<string, string> &inputFields);
     void handleDeleteTask(const map<string, string> &inputFields);

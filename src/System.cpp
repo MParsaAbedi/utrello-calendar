@@ -645,7 +645,7 @@ void System::handleSharedEvent(const map<string, string> &inputFields)
             print(Message::HOLIDAY_FOUND);
             return;
         }
-        bool hasOverlap = hasJoinEventOverlap(newEvent, currentUser->getUsername());
+        bool hasOverlap = hasSharedEventOverlap(newEvent, currentUser->getUsername());
         if (hasOverlap)
         {
             nextSharedEventId--;
@@ -663,6 +663,72 @@ void System::handleSharedEvent(const map<string, string> &inputFields)
     {
         throw BadRequest();
     }
+}
+
+bool System::hasSharedEventOverlap(const shared_ptr<SharedEvent> &newEvent, const string &username)
+{
+    shared_ptr<User> user = findUserByUsername(username);
+    if (!user)
+    {
+        return false;
+    }
+    return hasSharedEventOverlapWithNormalEvents(newEvent, user) || hasSharedEventOverlapWithPeriodicEvents(newEvent, user) || hasSharedEventOverlapWithSharedEvents(newEvent, user);
+}
+
+bool System::hasSharedEventOverlapWithNormalEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user)
+{
+    for (const auto &event : user->getEvents())
+    {
+        auto normalEvent = dynamic_cast<NormalEvent *>(event.get());
+        if (normalEvent && normalEvent->getDate() == newEvent->getDate())
+        {
+            if (!(newEvent->getEndHour() <= normalEvent->getStartHour() ||
+                  newEvent->getStartHour() >= normalEvent->getStartHour() + normalEvent->getDuration()))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool System::hasSharedEventOverlapWithPeriodicEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user)
+{
+    for (const auto &event : user->getEvents())
+    {
+        auto periodic = dynamic_cast<PeriodicEvent *>(event.get());
+        if (periodic)
+        {
+            for (Date currentDate = periodic->getStartDate();
+                 !(currentDate > periodic->getEndDate());
+                 currentDate = currentDate.nextDay())
+            {
+                if (currentDate == newEvent->getDate() &&
+                    occursOnThisDay(periodic, currentDate))
+                {
+                    if (!(newEvent->getEndHour() <= periodic->getStartHour() ||
+                          newEvent->getStartHour() >= periodic->getStartHour() + periodic->getDuration()))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+bool System::hasSharedEventOverlapWithSharedEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user)
+{
+    for (const auto &event : user->getEvents())
+    {
+        auto sharedEvent = dynamic_pointer_cast<SharedEvent>(event);
+        if (sharedEvent && newEvent->checkOverlap(*sharedEvent))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void System::addPendingSharedEventToGuests(const shared_ptr<SharedEvent> &event, const vector<string> &guests)
@@ -722,9 +788,9 @@ void System::printReportItems(const vector<ReportItem> &items)
         {
             printTask(it);
         }
-        else if(it.type == TypeOf::JOIN_EVENT)
+        else if (it.type == TypeOf::JOIN_EVENT)
         {
-            printJoinEvent(it);
+            printSharedEvent(it);
         }
     }
 }
@@ -834,7 +900,7 @@ void System::addOccurrencesToReport(const PeriodicEvent *event, const Date &star
         }
         if (occursOnThisDay(event, currentDate))
         {
-            items.push_back({currentDate, event->getStartHour(), Number::ZERO, event->getId(),
+            items.push_back({currentDate, event->getStartHour(), Number::ONE, event->getId(),
                              TypeOf::PERIODIC_EVENT, event->getTitle(), event->getDescription(), event->getDuration(), periodicTypeStr});
         }
     }
@@ -853,7 +919,7 @@ vector<ReportItem> System::collectNormalEvents(const User &user, const Date &sta
                 Date date = normal->getDate();
                 if (!(date < startDate || date > endDate))
                 {
-                    items.push_back({date, normal->getStartHour(), Number::ONE, normal->getId(), TypeOf::EVENT, normal->getTitle(), normal->getDescription(), normal->getDuration(), Sign::EMPTY});
+                    items.push_back({date, normal->getStartHour(), Number::TWO, normal->getId(), TypeOf::EVENT, normal->getTitle(), normal->getDescription(), normal->getDuration(), Sign::EMPTY});
                 }
             }
         }
@@ -871,7 +937,7 @@ vector<ReportItem> System::collectTasks(const User &user, const Date &startDate,
             Date date = task->getDate();
             if (!(date < startDate || date > endDate))
             {
-                items.push_back({date, task->getHour(), Number::TWO, task->getId(), TypeOf::TASK, task->getTitle(), task->getDescription(), Number::ZERO, Sign::EMPTY});
+                items.push_back({date, task->getHour(), Number::THREE, task->getId(), TypeOf::TASK, task->getTitle(), task->getDescription(), Number::ZERO, Sign::EMPTY});
             }
         }
     }
