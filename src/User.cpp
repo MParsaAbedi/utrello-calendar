@@ -109,8 +109,8 @@ vector<shared_ptr<Event>> User::getPendingSharedEvent() const
 
 bool User::removeEventById(int eventId)
 {
-    auto it = std::remove_if(events.begin(), events.end(),
-                             [eventId](const std::shared_ptr<Event> &e)
+    auto it = remove_if(events.begin(), events.end(),
+                             [eventId](const shared_ptr<Event> &e)
                              { return e->getId() == eventId; });
     if (it != events.end())
     {

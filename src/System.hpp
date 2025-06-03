@@ -66,7 +66,6 @@ private:
     bool hasSharedEventOverlapWithNormalEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user);
     bool hasSharedEventOverlapWithPeriodicEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user);
     bool hasSharedEventOverlapWithSharedEvents(const shared_ptr<SharedEvent> &newEvent, const shared_ptr<User> &user);
-
     shared_ptr<SharedEvent> createSharedEvent(const map<string, string> &inputFields);
     void handleCreateTask(const map<string, string> &inputFields);
     void handleDeleteTask(const map<string, string> &inputFields);
@@ -83,9 +82,17 @@ private:
     vector<ReportItem> collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *system);
     vector<ReportItem> collectTasks(const User &user, const Date &startDate, const Date &endDate, const string &filterType);
     vector<ReportItem> collectSharedEvent(const User &user, const Date &startDate, const Date &endDate, const string &filterType);
-    void printWitingSharedEvent(const vector<shared_ptr<SharedEvent>> &joinEvents);
+    void printPendingSharedEvent(const vector<shared_ptr<SharedEvent>> &joinEvents);
     void handleViewSharedEvents();
     vector<shared_ptr<SharedEvent>> collectPendingSharedEventForCurrentUser();
+    void validateUserAndInput(const map<string, string> &inputFields, const string &requiredKey);
+    int parseInvitationId(const map<string, string> &inputFields);
+    shared_ptr<SharedEvent> findPendingSharedEventById(int eventId);
+    void confirmSharedEventForCurrentUser(const shared_ptr<SharedEvent> &event);
+    void addEventToHostIfFirstConfirmation(const shared_ptr<SharedEvent> &event);
+    void removeSharedEventFromHostIfAllRejected(const shared_ptr<SharedEvent> &event);
+    void handleConfirmSharedEvent(const map<string, string> &inputFields);
+    void handleRejectSharedEvent(const map<string, string> &inputFields);
     void addOccurrencesToReport(const PeriodicEvent *event, const Date &startDate, const Date &endDate, const System *system, const string &periodicTypeStr, vector<ReportItem> &items);
     string getPeriodicTypeString(PeriodicEvent::Type type) const;
     void sortItems(vector<ReportItem> &items);

@@ -155,7 +155,8 @@ namespace ReportPrint
     const string SPACE = " ";
     const string SLASH = "/";
     const string HOSTED_BY = " hosted by ";
-
+    const string HYPHEN = " - ";
+    const string SLASH_HYPHEN = "\" - ";
 }
 
 #endif

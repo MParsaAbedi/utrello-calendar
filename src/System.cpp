@@ -79,16 +79,16 @@ void System::handleCommand(const Command &cmd)
 
 void System::handlePostCommand(const Command &cmd)
 {
-    cmd.type == Input::SIGNUP           ? (handleSignup(cmd.inputFields))
-    : cmd.type == Input::LOGIN          ? (handleLogin(cmd.inputFields))
-    : cmd.type == Input::LOGOUT         ? (handleLogout())
-    : cmd.type == Input::EVENT          ? (handleCreateEvent(cmd.inputFields))
-    : cmd.type == Input::PERIODIC_EVENT ? (handleCreatePeriodicEvent(cmd.inputFields))
-    : cmd.type == Input::TASK           ? (handleCreateTask(cmd.inputFields))
-    : cmd.type == Input::JOIN_EVENT     ? (handleSharedEvent(cmd.inputFields))
-                                    //: cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
-                                    //: cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
-                                    : throw NotFound();
+    cmd.type == Input::SIGNUP               ? (handleSignup(cmd.inputFields))
+    : cmd.type == Input::LOGIN              ? (handleLogin(cmd.inputFields))
+    : cmd.type == Input::LOGOUT             ? (handleLogout())
+    : cmd.type == Input::EVENT              ? (handleCreateEvent(cmd.inputFields))
+    : cmd.type == Input::PERIODIC_EVENT     ? (handleCreatePeriodicEvent(cmd.inputFields))
+    : cmd.type == Input::TASK               ? (handleCreateTask(cmd.inputFields))
+    : cmd.type == Input::JOIN_EVENT         ? (handleSharedEvent(cmd.inputFields))
+    : cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
+    : cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
+                                            : throw NotFound();
 }
 
 void System::handleDeleteCommand(const Command &cmd)
@@ -622,6 +622,7 @@ shared_ptr<SharedEvent> System::createSharedEvent(const map<string, string> &inp
     auto newEvent = make_shared<SharedEvent>(title, description, date,
                                              startHour, endHour, guests, nextSharedEventId);
     newEvent->setHostUsername(currentUser->getUsername());
+    return newEvent;
 }
 
 void System::handleSharedEvent(const map<string, string> &inputFields)
@@ -848,7 +849,7 @@ void System::printSharedEvent(const ReportItem &it)
            << setw(2) << it.date.getMonth() << ReportPrint::SLASH
            << setw(2) << it.date.getDay()
            << ReportPrint::FROM << it.hour
-           << ReportInput::TO << (it.hour + it.duration)
+           << ReportPrint::TO << (it.hour + it.duration)
            << ReportPrint::HOSTED_BY << ReportPrint::QUOTE << it.periodicType << ReportPrint::QUOTE;
     if (!it.description.empty())
     {
@@ -983,7 +984,7 @@ void System::handleViewSharedEvents()
 {
     checkLogin();
     auto joinEvents = collectPendingSharedEventForCurrentUser();
-    printWitingSharedEvent(joinEvents);
+    printPendingSharedEvent(joinEvents);
 }
 
 vector<shared_ptr<SharedEvent>> System::collectPendingSharedEventForCurrentUser()
@@ -999,7 +1000,7 @@ vector<shared_ptr<SharedEvent>> System::collectPendingSharedEventForCurrentUser(
     }
     return sharedEvents;
 }
-void System::printWitingSharedEvent(const vector<shared_ptr<SharedEvent>> &joinEvents)
+void System::printPendingSharedEvent(const vector<shared_ptr<SharedEvent>> &joinEvents)
 {
     if (joinEvents.empty())
     {
@@ -1013,11 +1014,11 @@ void System::printWitingSharedEvent(const vector<shared_ptr<SharedEvent>> &joinE
     for (const auto &event : sortedEvents)
     {
         ostringstream output;
-        output << event->getId() << ": \"" << event->getTitle() << "\" - "
-               << setfill('0') << setw(4) << event->getDate().getYear() << "/"
-               << setw(2) << event->getDate().getMonth() << "/"
-               << setw(2) << event->getDate().getDay() << " - "
-               << event->getStartHour() << " - "
+        output << event->getId() << ReportPrint::COLON_QUOTE << event->getTitle() << ReportPrint::SLASH_HYPHEN
+               << setfill('0') << setw(4) << event->getDate().getYear() << ReportPrint::SLASH
+               << setw(2) << event->getDate().getMonth() << ReportPrint::SLASH
+               << setw(2) << event->getDate().getDay() << ReportPrint::HYPHEN
+               << event->getStartHour() << ReportPrint::HYPHEN
                << event->getEndHour();
         print(output.str());
     }
@@ -1089,4 +1090,123 @@ vector<ReportItem> System::collectAllReportItems(const Date &startDate, const Da
     items.insert(items.end(), periodicItems.begin(), periodicItems.end());
     items.insert(items.end(), taskItems.begin(), taskItems.end());
     return items;
+}
+
+shared_ptr<SharedEvent> System::findPendingSharedEventById(int eventId)
+{
+    checkLogin();
+    const auto &pendingEvents = currentUser->getPendingSharedEvent();
+    for (const auto &event : pendingEvents)
+    {
+        auto sharedEvent = dynamic_pointer_cast<SharedEvent>(event);
+        if (sharedEvent && sharedEvent->getId() == eventId)
+        {
+            return sharedEvent;
+        }
+    }
+    return nullptr;
+}
+
+void System::handleConfirmSharedEvent(const map<string, string> &inputFields)
+{
+    validateUserAndInput(inputFields, JoinEvent::INVITATION_ID);
+
+    int eventId = parseInvitationId(inputFields);
+    auto event = findPendingSharedEventById(eventId);
+    if (!event)
+    {
+        throw NotFound();
+    }
+    if (hasSharedEventOverlap(event, currentUser->getUsername()))
+    {
+        print(Message::OVERLAP);
+        return;
+    }
+    confirmSharedEventForCurrentUser(event);
+    addEventToHostIfFirstConfirmation(event);
+    print(Message::OK);
+}
+
+void System::handleRejectSharedEvent(const map<string, string> &inputFields)
+{
+    validateUserAndInput(inputFields, JoinEvent::INVITATION_ID);
+    int eventId = parseInvitationId(inputFields);
+    auto event = findPendingSharedEventById(eventId);
+    if (!event)
+    {
+        throw NotFound();
+    }
+    currentUser->removePendingSharedEvent(eventId);
+    removeSharedEventFromHostIfAllRejected(event);
+    print(Message::OK);
+}
+
+void System::validateUserAndInput(const map<string, string> &inputFields, const string &requiredKey)
+{
+    checkLogin();
+    if (!inputFields.count(requiredKey))
+    {
+        throw BadRequest();
+    }
+}
+
+int System::parseInvitationId(const map<string, string> &inputFields)
+{
+    try
+    {
+        return stoi(inputFields.at(JoinEvent::INVITATION_ID));
+    }
+    catch (...)
+    {
+        throw BadRequest();
+    }
+}
+
+void System::confirmSharedEventForCurrentUser(const shared_ptr<SharedEvent> &event)
+{
+    currentUser->addEvent(event);
+    currentUser->removePendingSharedEvent(event->getId());
+}
+
+void System::addEventToHostIfFirstConfirmation(const shared_ptr<SharedEvent> &event)
+{
+    auto hostUser = findUserByUsername(event->getHostUsername());
+    if (!hostUser)
+    {
+        return;
+    }
+    for (const auto &e : hostUser->getEvents())
+    {
+        auto shared = dynamic_pointer_cast<SharedEvent>(e);
+        if (shared && shared->getId() == event->getId())
+        {
+            return;
+        }
+    }
+    hostUser->addEvent(event);
+}
+
+void System::removeSharedEventFromHostIfAllRejected(const shared_ptr<SharedEvent> &event)
+{
+    auto hostUser = findUserByUsername(event->getHostUsername());
+    if (!hostUser)
+    {
+        return;
+    }
+    for (const auto &guest : event->getGuests())
+    {
+        auto guestUser = findUserByUsername(guest);
+        if (guestUser)
+        {
+            for (const auto &e : guestUser->getPendingSharedEvent())
+            {
+                auto shared = dynamic_pointer_cast<SharedEvent>(e);
+                if (shared && shared->getId() == event->getId())
+                {
+                    return;
+                }
+            }
+        }
+    }
+    hostUser->removeEventById(event->getId());
 }
