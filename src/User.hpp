@@ -19,16 +19,16 @@ public:
     vector<shared_ptr<Task>> getTasks() const;
     bool removeTask(int taskId);
     bool editTask(int taskId, const map<string, string> &newFields);
-    void addPendingJoinEvent(const shared_ptr<Event> &event);
-    void removePendingJoinEvent(int eventId);
-    vector<shared_ptr<Event>> getPendingJoinEvents() const;
+    void addPendingSharedEvent(const shared_ptr<Event> &event);
+    void removePendingSharedEvent(int eventId);
+    vector<shared_ptr<Event>> getPendingSharedEvent() const;
     bool removeEventById(int eventId);
 private:
     string username;
     string password;
     vector<shared_ptr<Event>> events;
     vector<shared_ptr<Task>> tasks;
-    vector<shared_ptr<Event>> pendingJoinEvents;
+    vector<shared_ptr<Event>> pendingSharedEvent;
     int taskIdCounter = 0;
 };
 

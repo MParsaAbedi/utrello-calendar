@@ -85,3 +85,37 @@ bool User::editTask(int taskId, const map<string, string> &newFields)
     }
     return changed;
 }
+
+void User::addPendingSharedEvent(const shared_ptr<Event> &event)
+{
+    pendingSharedEvent.push_back(event);
+}
+
+void User::removePendingSharedEvent(int eventId)
+{
+    auto it = find_if(pendingSharedEvent.begin(), pendingSharedEvent.end(),
+                      [eventId](const auto &e)
+                      { return e->getId() == eventId; });
+    if (it != pendingSharedEvent.end())
+    {
+        pendingSharedEvent.erase(it);
+    }
+}
+
+vector<shared_ptr<Event>> User::getPendingSharedEvent() const
+{
+    return pendingSharedEvent;
+}
+
+bool User::removeEventById(int eventId)
+{
+    auto it = std::remove_if(events.begin(), events.end(),
+                             [eventId](const std::shared_ptr<Event> &e)
+                             { return e->getId() == eventId; });
+    if (it != events.end())
+    {
+        events.erase(it, events.end());
+        return true;
+    }
+    return false;
+}
