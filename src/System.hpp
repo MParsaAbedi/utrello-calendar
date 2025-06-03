@@ -82,6 +82,7 @@ private:
     vector<ReportItem> collectNormalEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType);
     vector<ReportItem> collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *system);
     vector<ReportItem> collectTasks(const User &user, const Date &startDate, const Date &endDate, const string &filterType);
+    vector<ReportItem> collectSharedEvent(const User &user, const Date &startDate, const Date &endDate, const string &filterType);
     void addOccurrencesToReport(const PeriodicEvent *event, const Date &startDate, const Date &endDate, const System *system, const string &periodicTypeStr, vector<ReportItem> &items);
     string getPeriodicTypeString(PeriodicEvent::Type type) const;
     void sortItems(vector<ReportItem> &items);

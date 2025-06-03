@@ -79,16 +79,16 @@ void System::handleCommand(const Command &cmd)
 
 void System::handlePostCommand(const Command &cmd)
 {
-    cmd.type == Input::SIGNUP           ? (handleSignup(cmd.inputFields))
-    : cmd.type == Input::LOGIN          ? (handleLogin(cmd.inputFields))
-    : cmd.type == Input::LOGOUT         ? (handleLogout())
-    : cmd.type == Input::EVENT          ? (handleCreateEvent(cmd.inputFields))
-    : cmd.type == Input::PERIODIC_EVENT ? (handleCreatePeriodicEvent(cmd.inputFields))
-    : cmd.type == Input::TASK           ? (handleCreateTask(cmd.inputFields))
-    : cmd.type == Input::JOIN_EVENT     ? (handleSharedEvent(cmd.inputFields))
-                                    // : cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
-                                    // : cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
-                                    : throw NotFound();
+    cmd.type == Input::SIGNUP               ? (handleSignup(cmd.inputFields))
+    : cmd.type == Input::LOGIN              ? (handleLogin(cmd.inputFields))
+    : cmd.type == Input::LOGOUT             ? (handleLogout())
+    : cmd.type == Input::EVENT              ? (handleCreateEvent(cmd.inputFields))
+    : cmd.type == Input::PERIODIC_EVENT     ? (handleCreatePeriodicEvent(cmd.inputFields))
+    : cmd.type == Input::TASK               ? (handleCreateTask(cmd.inputFields))
+    : cmd.type == Input::JOIN_EVENT         ? (handleSharedEvent(cmd.inputFields))
+    : cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
+    : cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
+                                            : throw NotFound();
 }
 
 void System::handleSharedEvent(const map<string, string> &inputFields)
@@ -107,9 +107,9 @@ void System::handlePutCommand(const Command &cmd)
 
 void System::handleGetCommand(const Command &cmd)
 {
-    cmd.type == Input::REPORT ? handleReport(cmd.inputFields)
-                              // : cmd.type == Input::JOIN_EVENT ? handleViewSharedEvents()
-                              : throw NotFound();
+    cmd.type == Input::REPORT       ? handleReport(cmd.inputFields)
+    : cmd.type == Input::JOIN_EVENT ? handleViewSharedEvents()
+                                    : throw NotFound();
 }
 
 void System::handleSignup(const map<string, string> &inputFields)
@@ -847,10 +847,10 @@ void System::printTask(const ReportItem &it)
 vector<ReportItem> System::collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *system)
 {
     vector<ReportItem> items;
-
     if (!cheackEmpty(filterType))
+    {
         return items;
-
+    }
     for (const auto &event : user.getEvents())
     {
         PeriodicEvent *periodic = dynamic_cast<PeriodicEvent *>(event.get());
@@ -859,7 +859,6 @@ vector<ReportItem> System::collectPeriodicEvents(const User &user, const Date &s
             continue;
         }
         string periodicTypeStr = getPeriodicTypeString(periodic->getType());
-
         addOccurrencesToReport(periodic, startDate, endDate, system, periodicTypeStr, items);
     }
 
@@ -868,7 +867,7 @@ vector<ReportItem> System::collectPeriodicEvents(const User &user, const Date &s
 
 bool System::cheackEmpty(const string &filterType) const
 {
-    return filterType.empty() || filterType == Input::PERIODIC_EVENT;
+    return filterType.empty() || filterType == TypeOf::PERIODIC_EVENT;
 }
 
 string System::getPeriodicTypeString(PeriodicEvent::Type type) const
@@ -909,7 +908,7 @@ void System::addOccurrencesToReport(const PeriodicEvent *event, const Date &star
 vector<ReportItem> System::collectNormalEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
 {
     vector<ReportItem> items;
-    if (filterType.empty() || filterType == Input::EVENT)
+    if (filterType.empty() || filterType == TypeOf::EVENT)
     {
         for (const auto &event : user.getEvents())
         {
@@ -930,7 +929,7 @@ vector<ReportItem> System::collectNormalEvents(const User &user, const Date &sta
 vector<ReportItem> System::collectTasks(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
 {
     vector<ReportItem> items;
-    if (filterType.empty() || filterType == Input::TASK)
+    if (filterType.empty() || filterType == TypeOf::TASK)
     {
         for (const auto &task : user.getTasks())
         {
@@ -938,6 +937,29 @@ vector<ReportItem> System::collectTasks(const User &user, const Date &startDate,
             if (!(date < startDate || date > endDate))
             {
                 items.push_back({date, task->getHour(), Number::THREE, task->getId(), TypeOf::TASK, task->getTitle(), task->getDescription(), Number::ZERO, Sign::EMPTY});
+            }
+        }
+    }
+    return items;
+}
+
+vector<ReportItem> System::collectSharedEvent(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
+{
+    vector<ReportItem> items;
+    if (filterType.empty() || filterType == TypeOf::JOIN_EVENT)
+    {
+        for (const auto &event : user.getEvents())
+        {
+            auto sharedEvent = dynamic_pointer_cast<SharedEvent>(event);
+            if (sharedEvent)
+            {
+                Date date = sharedEvent->getDate();
+                if (!(date < startDate || date > endDate))
+                {
+                    items.push_back({date, sharedEvent->getStartHour(), Number::ZERO, sharedEvent->getId(),
+                                     TypeOf::JOIN_EVENT, sharedEvent->getTitle(), sharedEvent->getDescription(),
+                                     sharedEvent->getEndHour() - sharedEvent->getStartHour(), sharedEvent->getHostUsername()});
+                }
             }
         }
     }
@@ -956,7 +978,6 @@ void System::sortItems(vector<ReportItem> &items)
 void System::handleReport(const map<string, string> &inputFields)
 {
     checkReportPermissions(inputFields);
-
     Date startDate = getStartDate(inputFields);
     Date endDate = Date().makeDate(inputFields.at(ReportInput::TO));
     string filterType = getFilterType(inputFields);
@@ -967,10 +988,7 @@ void System::handleReport(const map<string, string> &inputFields)
 
 void System::checkReportPermissions(const map<string, string> &inputFields)
 {
-    if (!currentUser)
-    {
-        throw PermissionDenied();
-    }
+    checkLogin();
     if (!inputFields.count(ReportInput::TO))
     {
         throw BadRequest();
@@ -978,7 +996,7 @@ void System::checkReportPermissions(const map<string, string> &inputFields)
     if (inputFields.count(ReportInput::TYPE))
     {
         string type = inputFields.at(ReportInput::TYPE);
-        if (type != Input::EVENT && type != Input::PERIODIC_EVENT && type != Input::TASK)
+        if (type != Input::EVENT && type != Input::PERIODIC_EVENT && type != Input::TASK && type != Input::JOIN_EVENT)
         {
             throw BadRequest();
         }
