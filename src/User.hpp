@@ -7,7 +7,6 @@
 #include "Task.hpp"
 class User
 {
-
 public:
     User(const string &uname, const string &pword);
     string getUsername() const;

@@ -28,6 +28,7 @@ void System::loadHolidays(const string &holidayFile)
         holidays.push_back(make_shared<Date>(year, month, day));
     }
 }
+
 void System::handleInput()
 {
     string line;
@@ -51,6 +52,7 @@ void System::handleInput()
         }
     }
 }
+
 void System::handleCommand(const Command &cmd)
 {
     if (cmd.method == CommandInput::POST)
@@ -74,6 +76,7 @@ void System::handleCommand(const Command &cmd)
         throw BadRequest();
     }
 }
+
 void System::handlePostCommand(const Command &cmd)
 {
     cmd.type == Input::SIGNUP           ? (handleSignup(cmd.inputFields))
@@ -85,14 +88,16 @@ void System::handlePostCommand(const Command &cmd)
     : cmd.type == Input::JOIN_EVENT     ? (handleJoinEvent(cmd.inputFields))
                                         : throw NotFound();
 }
+
 void System::handleJoinEvent(const map<string, string> &inputFields)
 {
-    
 }
+
 void System::handleDeleteCommand(const Command &cmd)
 {
     cmd.type == Input::TASK ? handleDeleteTask(cmd.inputFields) : throw NotFound();
 }
+
 void System::handlePutCommand(const Command &cmd)
 {
     cmd.type == Input::TASK ? handleEditTask(cmd.inputFields) : throw NotFound();
@@ -102,6 +107,7 @@ void System::handleGetCommand(const Command &cmd)
 {
     cmd.type == Input::REPORT ? handleReport(cmd.inputFields) : throw NotFound();
 }
+
 void System::handleSignup(const map<string, string> &inputFields)
 {
     if (currentUser != nullptr)
@@ -121,6 +127,7 @@ void System::handleSignup(const map<string, string> &inputFields)
     createAndSetCurrentUser(username, inputFields.at(UserInfo::PASSWORD));
     print(Message::OK);
 }
+
 bool System::checkFileds(const map<string, string> &inputFields, const vector<string> &fileds)
 {
     for (const auto &field : fileds)
@@ -151,6 +158,7 @@ void System::createAndSetCurrentUser(const string &username, const string &passw
     users.push_back(newUser);
     currentUser = newUser;
 }
+
 void System::handleLogin(const map<string, string> &inputFields)
 {
     vector<string> fileds = {UserInfo::USERNAME, UserInfo::PASSWORD};
@@ -176,6 +184,7 @@ void System::handleLogin(const map<string, string> &inputFields)
     currentUser = user;
     print(Message::OK);
 }
+
 shared_ptr<User> System::findUserByUsername(const string &username)
 {
     for (const auto &user : users)
@@ -187,6 +196,7 @@ shared_ptr<User> System::findUserByUsername(const string &username)
     }
     return nullptr;
 }
+
 void System::handleLogout()
 {
     if (!currentUser)
@@ -196,6 +206,7 @@ void System::handleLogout()
     currentUser = nullptr;
     print(Message::OK);
 }
+
 bool System::hasEventOverlap(const shared_ptr<NormalEvent> &newEvent)
 {
     for (const auto &existingEvent : currentUser->getEvents())
@@ -207,35 +218,32 @@ bool System::hasEventOverlap(const shared_ptr<NormalEvent> &newEvent)
     }
     return false;
 }
-void System::handleCreateEvent(const map<string, string> &inputFields)
+
+void System::checkLogin()
 {
     if (!currentUser)
     {
         throw PermissionDenied();
     }
-    vector<string> fileds = {EventInput::DATE, EventInput::START_TIME, EventInput::DURATION, EventInput::TITLE};
-    if (!checkFileds(inputFields, fileds))
+}
+
+void System::handleCreateEvent(const map<string, string> &inputFields)
+{
+    checkLogin();
+    vector<string> requiredFields = {EventInput::DATE, EventInput::START_TIME, EventInput::DURATION, EventInput::TITLE};
+    if (!checkFileds(inputFields, requiredFields))
     {
         throw BadRequest();
     }
     try
     {
-        Date date = Date().makeDate(inputFields.at(EventInput::DATE));
-        int startHour = stoi(inputFields.at(EventInput::START_TIME));
-        int duration = stoi(inputFields.at(EventInput::DURATION));
-        if (duration <= Number::ZERO || startHour < Number::ONE || startHour > Time::HOURS_IN_DAY)
-        {
-            throw BadRequest();
-        }
-        string title = inputFields.at(EventInput::TITLE);
-        string description = inputFields.count(EventInput::DESCRIPTION) ? inputFields.at(EventInput::DESCRIPTION) : Sign::EMPTY;
-        shared_ptr<NormalEvent> newEvent = make_shared<NormalEvent>(title, description, date, startHour, duration);
+        shared_ptr<NormalEvent> newEvent = buildNormalEvent(inputFields);
         if (hasEventOverlap(newEvent))
         {
             print(Message::OVERLAP);
             return;
         }
-        if (this->isHoliday(date))
+        if (this->isHoliday(newEvent->getDate()))
         {
             print(Message::HOLIDAY_FOUND);
             return;
@@ -252,6 +260,21 @@ void System::handleCreateEvent(const map<string, string> &inputFields)
         print(Message::BAD_REQUEST);
     }
 }
+
+shared_ptr<NormalEvent> System::buildNormalEvent(const map<string, string> &inputFields)
+{
+    Date date = Date().makeDate(inputFields.at(EventInput::DATE));
+    int startHour = stoi(inputFields.at(EventInput::START_TIME));
+    int duration = stoi(inputFields.at(EventInput::DURATION));
+    if (duration <= Number::ZERO || startHour < Number::ZERO || startHour > Time::HOURS_IN_DAY)
+    {
+        throw BadRequest();
+    }
+    string title = inputFields.at(EventInput::TITLE);
+    string description = inputFields.count(EventInput::DESCRIPTION) ? inputFields.at(EventInput::DESCRIPTION) : Sign::EMPTY;
+    return make_shared<NormalEvent>(title, description, date, startHour, duration);
+}
+
 bool System::occursOnThisDay(const PeriodicEvent *periodic, const Date &date)
 {
     switch (periodic->getType())
@@ -288,47 +311,27 @@ bool System::hasOverlapWithExisting(const User *user, const string &title, const
     }
     return false;
 }
+
 void System::handleCreatePeriodicEvent(const map<string, string> &inputFields)
 {
-    if (!currentUser)
-    {
-        throw PermissionDenied();
-    }
-    vector<string> fileds = {EventInput::START_DATE, EventInput::END_DATE, EventInput::START_TIME,
-                             EventInput::DURATION, EventInput::TITLE, EventInput::TYPE};
-    if (!checkFileds(inputFields, fileds))
+    checkLogin();
+    vector<string> requiredFields = {EventInput::START_DATE, EventInput::END_DATE, EventInput::START_TIME,
+                                     EventInput::DURATION, EventInput::TITLE, EventInput::TYPE};
+    if (!checkFileds(inputFields, requiredFields))
     {
         throw BadRequest();
     }
     try
     {
         shared_ptr<PeriodicEvent> newEvent = buildPeriodicEventFromInput(inputFields);
-        Date startDate = newEvent->getStartDate();
-        Date endDate = newEvent->getEndDate();
-        int startHour = newEvent->getStartHour();
-        int duration = newEvent->getDuration();
-        string title = newEvent->getTitle();
-        string description = newEvent->getDescription();
-
-        bool foundHoliday = false;
-        for (Date current = startDate; !(current > endDate); current = current.nextDay())
+        if (checkPeriodicEvent(newEvent))
         {
-            if (!occursOnThisDay(newEvent.get(), current))
-            {
-                continue;
-            }
-            if (hasOverlapWithExisting(currentUser.get(), title, description, current, startHour, duration))
-            {
-                print(Message::OVERLAP);
-                return;
-            }
-            if (this->isHoliday(current))
-            {
-                foundHoliday = true;
-            }
+            print(Message::OVERLAP);
+            return;
         }
         currentUser->addEvent(newEvent);
-        if (foundHoliday)
+
+        if (hasHolidayInPeriodicEvent(newEvent))
         {
             print(Message::HOLIDAY_FOUND);
         }
@@ -347,6 +350,46 @@ void System::handleCreatePeriodicEvent(const map<string, string> &inputFields)
     }
 }
 
+bool System::checkPeriodicEvent(const shared_ptr<PeriodicEvent> &event)
+{
+    Date startDate = event->getStartDate();
+    Date endDate = event->getEndDate();
+    int startHour = event->getStartHour();
+    int duration = event->getDuration();
+    string title = event->getTitle();
+    string description = event->getDescription();
+    for (Date current = startDate; !(current > endDate); current = current.nextDay())
+    {
+        if (!occursOnThisDay(event.get(), current))
+        {
+            continue;
+        }
+        if (hasOverlapWithExisting(currentUser.get(), title, description, current, startHour, duration))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool System::hasHolidayInPeriodicEvent(const shared_ptr<PeriodicEvent> &event)
+{
+    Date startDate = event->getStartDate();
+    Date endDate = event->getEndDate();
+    for (Date current = startDate; !(current > endDate); current = current.nextDay())
+    {
+        if (!occursOnThisDay(event.get(), current))
+        {
+            continue;
+        }
+        if (this->isHoliday(current))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, string> &inputFields)
 {
     Date startDate = Date().makeDate(inputFields.at(EventInput::START_DATE));
@@ -356,7 +399,6 @@ shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, 
     string title = inputFields.at(EventInput::TITLE);
     string description = inputFields.count(EventInput::DESCRIPTION) ? inputFields.at(EventInput::DESCRIPTION) : Sign::EMPTY;
     string type = inputFields.at(EventInput::TYPE);
-
     if (type == Periodic::DAILY)
     {
         return createDailyEvent(title, description, startDate, endDate, startHour, duration);
@@ -440,7 +482,7 @@ void System::handleCreateTask(const map<string, string> &inputFields)
     {
         Date date = Date().makeDate(inputFields.at(TaskInput::DATE));
         int hour = stoi(inputFields.at(TaskInput::TIME));
-        if (hour < Time::ONE_HOUR || hour > Time::HOURS_IN_DAY)
+        if (hour < Number::ZERO || hour >= Time::HOURS_IN_DAY)
         {
             throw BadRequest();
         }
@@ -492,33 +534,10 @@ void System::handleDeleteTask(const map<string, string> &inputFields)
 
 void System::handleEditTask(const map<string, string> &inputFields)
 {
-    if (!currentUser)
-    {
-        throw PermissionDenied();
-    }
-    if (!inputFields.count(TaskDeleteInput::TASK_ID))
-    {
-        throw BadRequest();
-    }
-    int taskId;
-    try
-    {
-        taskId = stoi(inputFields.at(TaskDeleteInput::TASK_ID));
-    }
-    catch (...)
-    {
-        throw BadRequest();
-    }
-    bool hasField = false;
-    for (auto key : {TaskInput::TITLE, TaskInput::DESCRIPTION, TaskInput::DATE, TaskInput::TIME})
-        if (inputFields.count(key))
-        {
-            hasField = true;
-        }
-    if (!hasField)
-    {
-        throw BadRequest();
-    }
+    checkLogin();
+
+    int taskId = extractTaskId(inputFields);
+    validateEditTaskFields(inputFields);
     try
     {
         if (!currentUser->editTask(taskId, inputFields))
@@ -537,6 +556,35 @@ void System::handleEditTask(const map<string, string> &inputFields)
         print(Message::BAD_REQUEST);
     }
 }
+
+int System::extractTaskId(const map<string, string> &inputFields)
+{
+    if (!inputFields.count(TaskDeleteInput::TASK_ID))
+    {
+        throw BadRequest();
+    }
+    try
+    {
+        return stoi(inputFields.at(TaskDeleteInput::TASK_ID));
+    }
+    catch (...)
+    {
+        throw BadRequest();
+    }
+}
+
+void System::validateEditTaskFields(const map<string, string> &inputFields)
+{
+    for (const auto &key : {TaskInput::TITLE, TaskInput::DESCRIPTION, TaskInput::DATE, TaskInput::TIME})
+    {
+        if (inputFields.count(key))
+        {
+            return;
+        }
+    }
+    throw BadRequest();
+}
+
 
 void System::printReportItems(const vector<ReportItem> &items)
 {
@@ -561,6 +609,7 @@ void System::printReportItems(const vector<ReportItem> &items)
         }
     }
 }
+
 void System::printEvent(const ReportItem &it)
 {
     ostringstream outPut;
@@ -570,7 +619,6 @@ void System::printEvent(const ReportItem &it)
            << setw(2) << it.date.getDay()
            << ReportPrint::FROM << it.hour
            << ReportPrint::FOR << it.duration << ReportPrint::HOURS;
-
     if (!it.description.empty())
     {
         outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
@@ -588,12 +636,10 @@ void System::printPeriodicEvent(const ReportItem &it)
            << ReportPrint::FROM << it.hour
            << ReportPrint::FOR << it.duration << ReportPrint::HOURS
            << ReportPrint::SPACE << it.periodicType;
-
     if (!it.description.empty())
     {
         outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
     }
-
     print(outPut.str());
 }
 
@@ -610,57 +656,69 @@ void System::printTask(const ReportItem &it)
     {
         outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
     }
-
     print(outPut.str());
 }
 
 vector<ReportItem> System::collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *system)
 {
     vector<ReportItem> items;
-    if (!filterType.empty() && filterType != Input::PERIODIC_EVENT)
-    {
+
+    if (!cheackEmpty(filterType))
         return items;
-    }
+
     for (const auto &event : user.getEvents())
     {
-        auto periodic = dynamic_cast<PeriodicEvent *>(event.get());
+        PeriodicEvent *periodic = dynamic_cast<PeriodicEvent *>(event.get());
         if (!periodic)
-        {
             continue;
-        }
-        string periodicTypeStr;
-        switch (periodic->getType())
-        {
-        case PeriodicEvent::DAILY:
-            periodicTypeStr = Periodic::DAILY;
-            break;
-        case PeriodicEvent::WEEKLY:
-            periodicTypeStr = Periodic::WEEKLY;
-            break;
-        case PeriodicEvent::MONTHLY:
-            periodicTypeStr = Periodic::MONTHLY;
-            break;
-        }
-        for (Date currentDate = periodic->getStartDate(); !(currentDate > periodic->getEndDate()); currentDate = currentDate.nextDay())
-        {
-            if (currentDate < startDate || currentDate > endDate)
-            {
-                continue;
-            }
-            if (system->isHoliday(currentDate))
-            {
-                continue;
-            }
-            if (occursOnThisDay(periodic, currentDate))
-            {
-                items.push_back({currentDate, periodic->getStartHour(), Number::ZERO, periodic->getId(), TypeOf::PERIODIC_EVENT, periodic->getTitle(), periodic->getDescription(), periodic->getDuration(), periodicTypeStr});
-            }
-        }
+
+        string periodicTypeStr = getPeriodicTypeString(periodic->getType());
+
+        addOccurrencesToReport(periodic, startDate, endDate, system, periodicTypeStr, items);
     }
+
     return items;
 }
 
-vector<ReportItem> collectNormalEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
+bool System::cheackEmpty(const string &filterType) const
+{
+    return filterType.empty() || filterType == Input::PERIODIC_EVENT;
+}
+
+string System::getPeriodicTypeString(PeriodicEvent::Type type) const
+{
+    switch (type)
+    {
+    case PeriodicEvent::DAILY:
+        return Periodic::DAILY;
+    case PeriodicEvent::WEEKLY:
+        return Periodic::WEEKLY;
+    case PeriodicEvent::MONTHLY:
+        return Periodic::MONTHLY;
+    }
+    return "";
+}
+
+void System::addOccurrencesToReport(const PeriodicEvent *event,const Date &startDate,const Date &endDate,
+    const System *system,const string &periodicTypeStr,vector<ReportItem> &items)
+{
+    for (Date currentDate = event->getStartDate(); !(currentDate > event->getEndDate()); currentDate = currentDate.nextDay())
+    {
+        if (currentDate < startDate || currentDate > endDate)
+            continue;
+
+        if (system->isHoliday(currentDate))
+            continue;
+
+        if (occursOnThisDay(event, currentDate))
+        {
+            items.push_back({currentDate, event->getStartHour(),Number::ZERO, event->getId(),
+            TypeOf::PERIODIC_EVENT, event->getTitle(), event->getDescription(), event->getDuration(),periodicTypeStr});
+        }
+    }
+}
+
+vector<ReportItem> System::collectNormalEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
 {
     vector<ReportItem> items;
     if (filterType.empty() || filterType == Input::EVENT)
@@ -681,7 +739,7 @@ vector<ReportItem> collectNormalEvents(const User &user, const Date &startDate, 
     return items;
 }
 
-vector<ReportItem> collectTasks(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
+vector<ReportItem> System::collectTasks(const User &user, const Date &startDate, const Date &endDate, const string &filterType)
 {
     vector<ReportItem> items;
     if (filterType.empty() || filterType == Input::TASK)
@@ -706,7 +764,20 @@ void System::sortItems(vector<ReportItem> &items)
         if (a.typePriority != b.typePriority) { return a.typePriority < b.typePriority; }
         return a.id < b.id; });
 }
+
 void System::handleReport(const map<string, string> &inputFields)
+{
+    checkReportPermissions(inputFields);
+
+    Date startDate = getStartDate(inputFields);
+    Date endDate = Date().makeDate(inputFields.at(ReportInput::TO));
+    string filterType = getFilterType(inputFields);
+    vector<ReportItem> items = collectAllReportItems(startDate, endDate, filterType);
+    sortItems(items);
+    printReportItems(items);
+}
+
+void System::checkReportPermissions(const map<string, string> &inputFields)
 {
     if (!currentUser)
     {
@@ -724,9 +795,28 @@ void System::handleReport(const map<string, string> &inputFields)
             throw BadRequest();
         }
     }
-    Date startDate = inputFields.count(ReportInput::FROM) ? Date().makeDate(inputFields.at(ReportInput::FROM)) : Date();
-    Date endDate = Date().makeDate(inputFields.at(ReportInput::TO));
-    string filterType = inputFields.count(ReportInput::TYPE) ? inputFields.at(ReportInput::TYPE) : Sign::EMPTY;
+}
+
+Date System::getStartDate(const map<string, string> &inputFields)
+{
+    if (inputFields.count(ReportInput::FROM))
+    {
+        return Date().makeDate(inputFields.at(ReportInput::FROM));
+    }
+    return Date();
+}
+
+string System::getFilterType(const map<string, string> &inputFields)
+{
+    if (inputFields.count(ReportInput::TYPE))
+    {
+        return inputFields.at(ReportInput::TYPE);
+    }
+    return Sign::EMPTY;
+}
+
+vector<ReportItem> System::collectAllReportItems(const Date &startDate, const Date &endDate, const string &filterType)
+{
     vector<ReportItem> items;
     vector<ReportItem> normalItems = collectNormalEvents(*currentUser, startDate, endDate, filterType);
     vector<ReportItem> periodicItems = collectPeriodicEvents(*currentUser, startDate, endDate, filterType, this);
@@ -734,6 +824,5 @@ void System::handleReport(const map<string, string> &inputFields)
     items.insert(items.end(), normalItems.begin(), normalItems.end());
     items.insert(items.end(), periodicItems.begin(), periodicItems.end());
     items.insert(items.end(), taskItems.begin(), taskItems.end());
-    sortItems(items);
-    printReportItems(items);
+    return items;
 }

@@ -68,7 +68,7 @@ namespace UserInfo
 namespace Time
 {
     const int ONE_DAY = 1;
-    const int ONE_HOUR  = 1; 
+    const int ONE_HOUR = 1;
     const int HOURS_IN_DAY = 24;
     const int DAYS_IN_MONTH = 30;
     const int MONTHS_IN_YEAR = 12;
@@ -125,7 +125,8 @@ namespace TypeOf
     const string EVENT = "event";
     const string PERIODIC_EVENT = "periodic_event";
 }
-namespace ReportPrint {
+namespace ReportPrint
+{
     const string EVENT = "event ";
     const string PERIODIC_EVENT = "periodic_event ";
     const string TASK = "task ";

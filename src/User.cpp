@@ -76,7 +76,7 @@ bool User::editTask(int taskId, const map<string, string> &newFields)
     if (newFields.count(TaskInput::TIME))
     {
         int hour = stoi(newFields.at(TaskInput::TIME));
-        if (hour < Time::ONE_HOUR || hour > Time::HOURS_IN_DAY)
+        if (hour < Number::ZERO || hour > Time::HOURS_IN_DAY)
         {
             throw BadRequest();
         }
