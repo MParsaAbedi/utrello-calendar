@@ -86,13 +86,9 @@ void System::handlePostCommand(const Command &cmd)
     : cmd.type == Input::PERIODIC_EVENT     ? (handleCreatePeriodicEvent(cmd.inputFields))
     : cmd.type == Input::TASK               ? (handleCreateTask(cmd.inputFields))
     : cmd.type == Input::JOIN_EVENT         ? (handleSharedEvent(cmd.inputFields))
-    : cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
-    : cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
+    //: cmd.type == Input::CONFIRM_JOIN_EVENT ? (handleConfirmSharedEvent(cmd.inputFields))
+    //: cmd.type == Input::REJECT_JOIN_EVENT  ? (handleRejectSharedEvent(cmd.inputFields))
                                             : throw NotFound();
-}
-
-void System::handleSharedEvent(const map<string, string> &inputFields)
-{
 }
 
 void System::handleDeleteCommand(const Command &cmd)
@@ -108,7 +104,7 @@ void System::handlePutCommand(const Command &cmd)
 void System::handleGetCommand(const Command &cmd)
 {
     cmd.type == Input::REPORT       ? handleReport(cmd.inputFields)
-    : cmd.type == Input::JOIN_EVENT ? handleViewSharedEvents()
+    //: cmd.type == Input::JOIN_EVENT ? handleViewSharedEvents()
                                     : throw NotFound();
 }
 
@@ -844,6 +840,23 @@ void System::printTask(const ReportItem &it)
     print(outPut.str());
 }
 
+void System::printSharedEvent(const ReportItem &it)
+{
+    ostringstream outPut;
+    outPut << ReportPrint::JOIN_EVENT << ReportPrint::QUOTE << it.title << ReportPrint::QUOTE << ReportPrint::ON
+           << setfill('0') << setw(4) << it.date.getYear() << ReportPrint::SLASH
+           << setw(2) << it.date.getMonth() << ReportPrint::SLASH
+           << setw(2) << it.date.getDay()
+           << ReportPrint::FROM << it.hour
+           << ReportInput::TO << (it.hour + it.duration)
+           << ReportPrint::HOSTED_BY << ReportPrint::QUOTE << it.periodicType << ReportPrint::QUOTE;
+    if (!it.description.empty())
+    {
+        outPut << ReportPrint::COLON_QUOTE << it.description << ReportPrint::QUOTE;
+    }
+    print(outPut.str());
+}
+
 vector<ReportItem> System::collectPeriodicEvents(const User &user, const Date &startDate, const Date &endDate, const string &filterType, const System *system)
 {
     vector<ReportItem> items;
@@ -1027,6 +1040,8 @@ vector<ReportItem> System::collectAllReportItems(const Date &startDate, const Da
     vector<ReportItem> normalItems = collectNormalEvents(*currentUser, startDate, endDate, filterType);
     vector<ReportItem> periodicItems = collectPeriodicEvents(*currentUser, startDate, endDate, filterType, this);
     vector<ReportItem> taskItems = collectTasks(*currentUser, startDate, endDate, filterType);
+    vector<ReportItem> SharedItems = collectSharedEvent(*currentUser, startDate, endDate, filterType);
+    items.insert(items.end(), SharedItems.begin(), SharedItems.end());
     items.insert(items.end(), normalItems.begin(), normalItems.end());
     items.insert(items.end(), periodicItems.begin(), periodicItems.end());
     items.insert(items.end(), taskItems.begin(), taskItems.end());

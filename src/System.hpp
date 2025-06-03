@@ -89,6 +89,7 @@ private:
     void printReportItems(const vector<ReportItem> &items);
     void printEvent(const ReportItem &it);
     void printPeriodicEvent(const ReportItem &it);
+    void printSharedEvent(const ReportItem &it);
     void printTask(const ReportItem &it);
     vector<shared_ptr<Date>> holidays;
     vector<shared_ptr<User>> users;

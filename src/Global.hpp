@@ -84,6 +84,7 @@ namespace Number
     const int ZERO = 0;
     const int ONE = 1;
     const int TWO = 2;
+    const int THREE = 3;
     const int SEVEN = 7;
 }
 namespace Sign
@@ -142,8 +143,10 @@ namespace ReportPrint
     const string EVENT = "event ";
     const string PERIODIC_EVENT = "periodic_event ";
     const string TASK = "task ";
+    const string JOIN_EVENT = "join_event ";
     const string ON = " on ";
     const string FROM = " from ";
+    const string TO = " to ";
     const string FOR = " for ";
     const string HOURS = " hours";
     const string AT = " at ";
@@ -151,6 +154,8 @@ namespace ReportPrint
     const string QUOTE = "\"";
     const string SPACE = " ";
     const string SLASH = "/";
+    const string HOSTED_BY = " hosted by ";
+
 }
 
 #endif
