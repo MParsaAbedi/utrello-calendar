@@ -1,10 +1,35 @@
 #include "System.hpp"
+#include "../server/server.hpp"
+#include "handlers.hpp"
 
-int main(int argc, char *argv[])
+void mapServerPaths(Server &server, System *system)
 {
-    string holidayFile = argv[1];
+    server.setNotFoundErrPage("static/404.html");
+    server.get("/", new ShowPage("static/home.html"));
+    server.get("/signup", new ShowPage("static/signup.html"));
+    server.post("/api/signup", new SignupHandler(system));
+    server.post("/api/logout", new LogoutHandler(system));
+}
+
+int main(int argc, char **argv)
+{
+    std::string holidayFile = (argc > 2) ? argv[2] : "csv/holidays.csv";
     System system(holidayFile);
-    system.handleInput();
+    try
+    {
+        int port = argc > 1 ? std::stoi(argv[1]) : 5000;
+        Server server(port);
+        mapServerPaths(server, &system);
+        cout << "Server running on port: " << port << std::endl << std::flush;
+        server.run();
+    }
+    catch (const std::invalid_argument &e)
+    {
+        std::cerr << e.what() << std::endl;
+    }
+    catch (const Server::Exception &e)
+    {
+        std::cerr << e.getMessage() << std::endl;
+    }
     return 0;
 }
-                                                        
