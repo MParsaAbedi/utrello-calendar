@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Home</title>
+  <style>
+    body { text-align: center; }
+    #messages { margin-top: 30px; }
+    .centered { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  </style>
+</head>
+
+<body>
+  <div class="centered">
+    <h1>AP HTTP</h1>
+    <img src="/home.png" alt="Home Logo" style="width:5%;"><br>
+    <div>
+      <a href="/login"><button>Login</button></a>
+      <a href="/signup"><button>Sign Up</button></a>
+      <form id="logoutForm" action="/api/logout" method="post" style="display:inline; margin-left:10px;">
+        <button type="submit">Logout</button>
+      </form>
+    </div>
+    <hr style="width: 60%; margin: 30px auto;">
+    <div id="messages"></div>
+  </div>
+  <script>
+    function getQueryParam(name) {
+      const url = new URL(window.location.href);
+      return url.searchParams.get(name);
+    }
+    window.onload = function() {
+      const msgDiv = document.getElementById('messages');
+      msgDiv.innerHTML = '';
+      const ok = getQueryParam('ok');
+      const error = getQueryParam('error');
+      if (ok) {
+        msgDiv.innerHTML = `<div>OK</div>`;
+      } else if (error) {
+        msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+      }
+    };
+    document.getElementById('logoutForm').onsubmit = async function(e) {
+      e.preventDefault();
+      const res = await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+      const msgDiv = document.getElementById('messages');
+      msgDiv.innerHTML = '';
+      if (res.redirected) {
+        window.location.href = res.url;
+      } else {
+        const text = await res.text();
+        if (text && text.trim() !== '') {
+          msgDiv.innerHTML = `<div>${text}</div>`;
+        } else {
+          msgDiv.innerHTML = `<div>OK</div>`;
+        }
+      }
+    };
+  </script>
+</body>
+
+</html>
