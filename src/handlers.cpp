@@ -1,0 +1,48 @@
+#include "handlers.hpp"
+#include <string>
+#include <iostream>
+#include <sstream>
+
+Response* SignupHandler::callback(Request* req) {
+    Response* res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try {
+        string username = req->getBodyParam("username");
+        string password = req->getBodyParam("password");
+        string cmd = "POST signup ? username \"" + username + "\" password \"" + password + "\"";
+        istringstream iss(cmd);
+        string line;
+        getline(iss, line);
+        LoadCommand loader(line);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        res = Response::redirect("/?ok=1");
+        res->setSessionId(username);
+    } catch (const exception& e) {
+        string err = e.what();
+        for (size_t i = 0; i < err.size(); ++i) if (err[i] == ' ') err[i] = '+';
+        res = Response::redirect("/?error=" + err);
+    }
+    return res;
+}
+
+// Response* LogoutHandler::callback(Request* req) {
+//     Response* res = new Response();
+//     res->setHeader("Content-Type", "text/html");
+//     try {
+//         string cmd = "POST logout ?";
+//         istringstream iss(cmd);
+//         string line;
+//         getline(iss, line);
+//         LoadCommand loader(line);
+//         Command command = loader.getCommand();
+//         system->handleCommand(command);
+//         res = Response::redirect("/?ok=1");
+//         res->setSessionId("");
+//     } catch (const exception& e) {
+//         string err = e.what();
+//         for (size_t i = 0; i < err.size(); ++i) if (err[i] == ' ') err[i] = '+';
+//         res = Response::redirect("/?error=" + err);
+//     }
+//     return res;
+// }

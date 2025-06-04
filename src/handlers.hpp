@@ -1,0 +1,28 @@
+#ifndef HANDLERS_HPP
+#define HANDLERS_HPP
+
+#include "../server/server.hpp"
+#include "System.hpp"
+#include "Global.hpp"
+
+class SignupHandler : public RequestHandler
+{
+public:
+    SignupHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
+
+// class LogoutHandler : public RequestHandler
+// {
+// public:
+//     LogoutHandler(System *sys) : system(sys) {}
+//     Response *callback(Request *req);
+
+// private:
+//     System *system;
+// };
+
+#endif
