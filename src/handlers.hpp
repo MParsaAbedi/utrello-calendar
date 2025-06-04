@@ -15,14 +15,14 @@ private:
     System *system;
 };
 
-// class LogoutHandler : public RequestHandler
-// {
-// public:
-//     LogoutHandler(System *sys) : system(sys) {}
-//     Response *callback(Request *req);
+class LogoutHandler : public RequestHandler
+{
+public:
+    LogoutHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
 
-// private:
-//     System *system;
-// };
+private:
+    System *system;
+};
 
 #endif
