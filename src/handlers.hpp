@@ -35,4 +35,14 @@ private:
     System *system;
 };
 
+class NormalEventHandler : public RequestHandler
+{
+public:
+    NormalEventHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
+
 #endif

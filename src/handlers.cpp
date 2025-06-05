@@ -99,3 +99,38 @@ Response *LoginHandler::callback(Request *req)
     }
     return res;
 }
+
+Response *NormalEventHandler::callback(Request *req)
+{
+    Response *res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try
+    {
+        string date = req->getBodyParam("date");
+        string start_time = req->getBodyParam("start_time");
+        string duration = req->getBodyParam("duration");
+        string title = req->getBodyParam("title");
+        string description = req->getBodyParam("description");
+        string cmd = "POST event ? date " + date + " start_time " + start_time + " duration " + duration + " title \"" + title + "\"" + " description \"" + description + "\"";
+        istringstream iss(cmd);
+        string line;
+        getline(iss, line);
+        LoadCommand loader(line);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        res = Response::redirect("/?ok=1");
+    }
+    catch (const exception &e)
+    {
+        string erro = e.what();
+        for (size_t i = 0; i < erro.size(); ++i)
+        {
+            if (erro[i] == ' ')
+            {
+                erro[i] = '+';
+            }
+        }
+        res = Response::redirect("/?error=" + erro);
+    }
+    return res;
+}

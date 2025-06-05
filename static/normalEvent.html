@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Add Normal Event</title>
+</head>
+
+<body style="text-align:center;">
+    <h2>Login</h2>
+    <form action="/event" method="post">
+        <input type="text" name="date" placeholder="Date (yyyy/mm/dd)" required><br>
+        <input type="number" name="start_time" placeholder="Start Time (0-23)" min="0" max="23" required><br>
+        <input type="number" name="duration" placeholder="Duration (hours)" min="1" required><br>
+        <input type="text" name="title" placeholder="Title" required><br>
+        <input type="text" name="description" placeholder="Description (optional)"><br>
+        <button type="submit">Add Event</button>
+    </form>
+    <a href="/">Back to Home</a>
+</body>
+
+</html>

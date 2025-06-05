@@ -9,9 +9,11 @@ void mapServerPaths(Server &server, System *system)
     server.get("/signup", new ShowPage("static/signup.html"));
     server.get("/login", new ShowPage("static/login.html"));
     server.get("/logout", new ShowPage("static/logout.html"));
+    server.get("/event", new ShowPage("static/normalEvent.html"));
     server.post("/signup", new SignupHandler(system));
     server.post("/logout", new LogoutHandler(system));
     server.post("/login", new LoginHandler(system));
+    server.post("/event", new NormalEventHandler(system));
 }
 
 int main(int argc, char **argv)
