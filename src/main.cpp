@@ -7,8 +7,11 @@ void mapServerPaths(Server &server, System *system)
     server.setNotFoundErrPage("static/404.html");
     server.get("/", new ShowPage("static/home.html"));
     server.get("/signup", new ShowPage("static/signup.html"));
-    server.post("/api/signup", new SignupHandler(system));
-    server.post("/api/logout", new LogoutHandler(system));
+    server.get("/login", new ShowPage("static/login.html"));
+    server.get("/logout", new ShowPage("static/logout.html"));
+    server.post("/signup", new SignupHandler(system));
+    server.post("/logout", new LogoutHandler(system));
+    server.post("/login", new LoginHandler(system));
 }
 
 int main(int argc, char **argv)
@@ -20,7 +23,8 @@ int main(int argc, char **argv)
         int port = argc > 1 ? std::stoi(argv[1]) : 5000;
         Server server(port);
         mapServerPaths(server, &system);
-        cout << "Server running on port: " << port << std::endl << std::flush;
+        cout << "Server running on port: " << port << std::endl
+             << std::flush;
         server.run();
     }
     catch (const std::invalid_argument &e)

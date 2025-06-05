@@ -25,4 +25,14 @@ private:
     System *system;
 };
 
+class LoginHandler : public RequestHandler
+{
+public:
+    LoginHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
+
 #endif
