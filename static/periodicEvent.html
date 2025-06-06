@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Add Periodic Event</title>
+</head>
+
+<body style="text-align:center;">
+    <h2>Add Periodic Event</h2>
+    <form action="/periodic_event" method="post">
+        <input type="text" name="start_date" placeholder="Start Date (YYYY/MM/DD)" required><br>
+        <input type="text" name="end_date" placeholder="End Date (YYYY/MM/DD)" required><br>
+        <input type="number" name="start_time" placeholder="Start Time (0-23)" min="0" max="23" required><br>
+        <input type="number" name="duration" placeholder="Duration (hours)" min="1" required><br>
+        <select name="type" required>
+            <option value="Daily">Daily</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+        </select><br>
+        <input type="text" name="title" placeholder="Title" required><br>
+        <input type="text" name="description" placeholder="Description (optional)"><br>
+        <button type="submit">Add Periodic Event</button>
+    </form>
+    <a href="/"><button>Back to Home</button></a>
+    <div id="messages"></div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div>OK</div>`;
+            }
+            else if (error) {
+                msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+    </script>
+</body>
+
+</html>
