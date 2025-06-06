@@ -64,4 +64,14 @@ public:
 private:
     System *system;
 };
+
+class DeleteTaskHandler : public RequestHandler
+{
+public:
+    DeleteTaskHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
 #endif
