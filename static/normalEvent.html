@@ -7,7 +7,7 @@
 </head>
 
 <body style="text-align:center;">
-    <h2>Login</h2>
+    <h2>Add Normal Event</h2>
     <form action="/event" method="post">
         <input type="text" name="date" placeholder="Date (yyyy/mm/dd)" required><br>
         <input type="number" name="start_time" placeholder="Start Time (0-23)" min="0" max="23" required><br>
@@ -16,7 +16,26 @@
         <input type="text" name="description" placeholder="Description (optional)"><br>
         <button type="submit">Add Event</button>
     </form>
-    <a href="/">Back to Home</a>
+    <a href="/"><button>Back to Home</button></a>
+    <div id="messages"></div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div>OK</div>`;
+            }
+            else if (error) {
+                msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+    </script>
 </body>
 
 </html>

@@ -44,11 +44,7 @@ void System::handleInput()
         }
         catch (const ErrorMessage &exception)
         {
-            print(exception.what());
-        }
-        catch (...)
-        {
-            print(Message::BAD_REQUEST);
+            throw(exception.what());
         }
     }
 }
@@ -240,25 +236,20 @@ void System::handleCreateEvent(const map<string, string> &inputFields)
         shared_ptr<NormalEvent> newEvent = buildNormalEvent(inputFields);
         if (hasEventOverlap(newEvent))
         {
-            print(Message::OVERLAP);
-            return;
+            throw Overlap();
         }
         if (this->isHoliday(newEvent->getDate()))
         {
-            print(Message::HOLIDAY_FOUND);
-            return;
+            throw HolidayFound();
         }
         currentUser->addEvent(newEvent);
         print(Message::OK);
     }
     catch (const ErrorMessage &exception)
     {
-        print(exception.what());
+        throw(exception);
     }
-    catch (...)
-    {
-        print(Message::BAD_REQUEST);
-    }
+    
 }
 
 shared_ptr<NormalEvent> System::buildNormalEvent(const map<string, string> &inputFields)
@@ -326,14 +317,13 @@ void System::handleCreatePeriodicEvent(const map<string, string> &inputFields)
         shared_ptr<PeriodicEvent> newEvent = buildPeriodicEventFromInput(inputFields);
         if (checkPeriodicEvent(newEvent))
         {
-            print(Message::OVERLAP);
-            return;
+            throw Overlap();
         }
         currentUser->addEvent(newEvent);
 
         if (hasHolidayInPeriodicEvent(newEvent))
         {
-            print(Message::HOLIDAY_FOUND);
+           throw HolidayFound();
         }
         else
         {
@@ -342,11 +332,7 @@ void System::handleCreatePeriodicEvent(const map<string, string> &inputFields)
     }
     catch (const ErrorMessage &exception)
     {
-        print(exception.what());
-    }
-    catch (...)
-    {
-        print(Message::BAD_REQUEST);
+        throw(exception);
     }
 }
 
@@ -514,12 +500,9 @@ void System::handleCreateTask(const map<string, string> &inputFields)
     }
     catch (const ErrorMessage &exception)
     {
-        print(exception.what());
+        throw(exception);
     }
-    catch (...)
-    {
-        print(Message::BAD_REQUEST);
-    }
+    
 }
 
 void System::handleDeleteTask(const map<string, string> &inputFields)
@@ -547,8 +530,7 @@ void System::handleDeleteTask(const map<string, string> &inputFields)
     }
     if (!currentUser->removeTask(taskId))
     {
-        print(Message::NOT_FOUND);
-        return;
+        throw NotFound();
     }
     print(Message::OK);
 }
@@ -563,19 +545,16 @@ void System::handleEditTask(const map<string, string> &inputFields)
     {
         if (!currentUser->editTask(taskId, inputFields))
         {
-            print(Message::NOT_FOUND);
+            throw NotFound();
             return;
         }
         print(Message::OK);
     }
     catch (const ErrorMessage &exception)
     {
-        print(exception.what());
+        throw(exception);
     }
-    catch (...)
-    {
-        print(Message::BAD_REQUEST);
-    }
+    
 }
 
 int System::extractTaskId(const map<string, string> &inputFields)
@@ -639,27 +618,22 @@ void System::handleSharedEvent(const map<string, string> &inputFields)
         if (isHoliday(newEvent->getDate()))
         {
             nextSharedEventId--;
-            print(Message::HOLIDAY_FOUND);
-            return;
+            throw HolidayFound();
         }
         bool hasOverlap = hasSharedEventOverlap(newEvent, currentUser->getUsername());
         if (hasOverlap)
         {
             nextSharedEventId--;
-            print(Message::OVERLAP);
-            return;
+            throw Overlap();
         }
         addPendingSharedEventToGuests(newEvent, newEvent->getGuests());
         print(Message::OK);
     }
-    catch (const ErrorMessage &e)
+    catch (const ErrorMessage &exception)
     {
-        throw;
+        throw(exception);
     }
-    catch (...)
-    {
-        throw BadRequest();
-    }
+
 }
 
 bool System::hasSharedEventOverlap(const shared_ptr<SharedEvent> &newEvent, const string &username)
@@ -1119,8 +1093,7 @@ void System::handleConfirmSharedEvent(const map<string, string> &inputFields)
     }
     if (hasSharedEventOverlap(event, currentUser->getUsername()))
     {
-        print(Message::OVERLAP);
-        return;
+        throw Overlap();
     }
     confirmSharedEventForCurrentUser(event);
     addEventToHostIfFirstConfirmation(event);

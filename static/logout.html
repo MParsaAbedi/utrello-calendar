@@ -8,10 +8,29 @@
 
 <body style="text-align:center;">
   <h2>Logout</h2>
+  <div id="messages"></div>
   <form action="/logout" method="post">
     <button type="submit">Logout</button>
   </form>
-  <a href="/">Back to Home</a>
+  <a href="/"><button>Back to Home</button></a>
+  <script>
+    function getQueryParam(name) {
+      const url = new URL(window.location.href);
+      return url.searchParams.get(name);
+    }
+    window.onload = function () {
+      const msgDiv = document.getElementById('messages');
+      msgDiv.innerHTML = '';
+      const ok = getQueryParam('ok');
+      const error = getQueryParam('error');
+      if (ok) {
+        msgDiv.innerHTML = `<div>OK</div>`;
+      }
+      else if (error) {
+        msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+      }
+    };
+  </script>
 </body>
 
 </html>
