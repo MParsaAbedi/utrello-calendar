@@ -55,4 +55,13 @@ private:
     System *system;
 };
 
+class TaskHandler : public RequestHandler
+{
+public:
+    TaskHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
 #endif

@@ -111,7 +111,11 @@ Response *NormalEventHandler::callback(Request *req)
         string duration = req->getBodyParam("duration");
         string title = req->getBodyParam("title");
         string description = req->getBodyParam("description");
-        string cmd = "POST event ? date " + date + " start_time " + start_time + " duration " + duration + " title \"" + title + "\"" + " description \"" + description + "\"";
+        string cmd = "POST event ? date " + date +
+                     " start_time " + start_time +
+                     " duration " + duration +
+                     " title \"" + title + "\"" +
+                     " description \"" + description + "\"";
         istringstream iss(cmd);
         string line;
         getline(iss, line);
@@ -173,6 +177,42 @@ Response *PeriodicEventHandler::callback(Request *req)
             }
         }
         res = Response::redirect("/periodic_event?error=" + erro);
+    }
+    return res;
+}
+
+Response *TaskHandler::callback(Request *req)
+{
+    Response *res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try
+    {
+        string date = req->getBodyParam("date");
+        string time = req->getBodyParam("time");
+        string title = req->getBodyParam("title");
+        string description = req->getBodyParam("description");
+        string cmd = "POST task ? date " + date +
+                     " time " + time +
+                     " title \"" + title + "\"" + " description \"" + description + "\"";
+        istringstream iss(cmd);
+        string line;
+        getline(iss, line);
+        LoadCommand loader(line);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        res = Response::redirect("/task?ok=1");
+    }
+    catch (const exception &e)
+    {
+        string erro = e.what();
+        for (size_t i = 0; i < erro.size(); ++i)
+        {
+            if (erro[i] == ' ')
+            {
+                erro[i] = '+';
+            }
+        }
+        res = Response::redirect("/task?error=" + erro);
     }
     return res;
 }
