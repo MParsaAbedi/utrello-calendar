@@ -45,4 +45,14 @@ private:
     System *system;
 };
 
+class PeriodicEventHandler : public RequestHandler
+{
+public:
+    PeriodicEventHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
+
 #endif
