@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Task</title>
+</head>
+
+<body style="text-align:center;">
+    <h2>Edit Task</h2>
+    <form action="/edit_task" method="post">
+        <input type="number" name="task_id" placeholder="Task id" min="1" required><br>
+        <input type="text" name="date" placeholder="Date (yyyy/mm/dd)" ><br>
+        <input type="number" name="time" placeholder="Time" min="0" ><br>
+        <input type="text" name="title" placeholder="Title"><br>
+        <input type="text" name="description" placeholder="Description"><br>
+        <button type="submit">Edit</button>
+    </form>
+    <a href="/"><button>Back to Home</button></a>
+    <div id="messages"></div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div>OK</div>`;
+            }
+            else if (error) {
+                msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+    </script>
+</body>
+
+</html>
