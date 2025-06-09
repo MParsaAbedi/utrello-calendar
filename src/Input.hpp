@@ -21,7 +21,7 @@ private:
     Command command;
     void getInputCommand(const string& input);
     void checkInitialCommand(istringstream &inputStream, string &token);
-    string readValueDoubleQuote(string &token, istringstream &inputStream);
+    string readValueDoubleQuote(istringstream &inputStream);
 
 };
 

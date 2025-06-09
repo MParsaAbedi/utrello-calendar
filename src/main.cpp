@@ -13,6 +13,7 @@ void mapServerPaths(Server &server, System *system)
     server.get("/periodic_event", new ShowPage("static/periodicEvent.html"));
     server.get("/task", new ShowPage("static/task.html"));
     server.get("/delete_task", new ShowPage("static/deleteTask.html"));
+    server.get("/edit_task", new ShowPage("static/editTask.html"));
     server.post("/signup", new SignupHandler(system));
     server.post("/logout", new LogoutHandler(system));
     server.post("/login", new LoginHandler(system));
@@ -20,11 +21,12 @@ void mapServerPaths(Server &server, System *system)
     server.post("/periodic_event", new PeriodicEventHandler(system));
     server.post("/task", new TaskHandler(system));
     server.post("/delete_task", new DeleteTaskHandler(system));
+    server.post("/edit_task", new EditTaskHandler(system));
 }
 
 int main(int argc, char **argv)
 {
-    std::string holidayFile = (argc > 2) ? argv[2] : "csv/holidays.csv";
+    string holidayFile = (argc > 2) ? argv[2] : "csv/holidays.csv";
     System system(holidayFile);
     try
     {

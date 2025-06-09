@@ -247,3 +247,42 @@ Response *DeleteTaskHandler::callback(Request *req)
     }
     return res;
 }
+
+Response *EditTaskHandler::callback(Request *req)
+{
+    Response *res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try
+    {
+        string task_id = req->getBodyParam("task_id");
+        string date = req->getBodyParam("date");
+        string time = req->getBodyParam("time");
+        string title = req->getBodyParam("title");
+        string description = req->getBodyParam("description");
+        string cmd = "PUT task ? task_id " + task_id;
+        (date != Sign::EMPTY) ? cmd += " date " + date : cmd;
+        (time != Sign::EMPTY) ? cmd += " time " + time : cmd;
+        (title != Sign::EMPTY) ? cmd += " title \"" + title + "\"" : cmd;
+        (description != Sign::EMPTY) ? cmd += " description \"" + description + "\"" : cmd;
+        istringstream iss(cmd);
+        string line;
+        getline(iss, line);
+        LoadCommand loader(line);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        res = Response::redirect("/edit_task?ok=1");
+    }
+    catch (const exception &e)
+    {
+        string erro = e.what();
+        for (size_t i = 0; i < erro.size(); ++i)
+        {
+            if (erro[i] == ' ')
+            {
+                erro[i] = '+';
+            }
+        }
+        res = Response::redirect("/edit_task?error=" + erro);
+    }
+    return res;
+}

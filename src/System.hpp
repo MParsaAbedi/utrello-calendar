@@ -56,7 +56,6 @@ private:
     shared_ptr<PeriodicEvent> createWeeklyEvent(const map<string, string> &inputFields, const string &title, const string &description, const Date &startDate, const Date &endDate, int startHour, int duration);
     shared_ptr<PeriodicEvent> createMonthlyEvent(const map<string, string> &inputFields, const string &title, const string &description, const Date &startDate, const Date &endDate, int startHour, int duration);
     bool checkPeriodicEvent(const shared_ptr<PeriodicEvent> &event);
-    bool checkWeekDay(vector<string> weekDays);
     bool hasHolidayInPeriodicEvent(const shared_ptr<PeriodicEvent> &event);
     bool occursOnThisDay(const PeriodicEvent *periodic, const Date &date);
     void handleSharedEvent(const map<string, string> &inputFields);

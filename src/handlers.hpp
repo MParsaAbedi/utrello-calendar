@@ -74,4 +74,14 @@ public:
 private:
     System *system;
 };
+
+class EditTaskHandler : public RequestHandler
+{
+public:
+    EditTaskHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
 #endif

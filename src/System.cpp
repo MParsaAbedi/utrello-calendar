@@ -158,13 +158,13 @@ void System::createAndSetCurrentUser(const string &username, const string &passw
 void System::handleLogin(const map<string, string> &inputFields)
 {
     vector<string> fileds = {UserInfo::USERNAME, UserInfo::PASSWORD};
-    if (!checkFileds(inputFields, fileds))
-    {
-        throw BadRequest();
-    }
     if (currentUser)
     {
         throw PermissionDenied();
+    }
+    if (!checkFileds(inputFields, fileds))
+    {
+        throw BadRequest();
     }
     string username = inputFields.at(UserInfo::USERNAME);
     string password = inputFields.at(UserInfo::PASSWORD);
@@ -234,13 +234,13 @@ void System::handleCreateEvent(const map<string, string> &inputFields)
     try
     {
         shared_ptr<NormalEvent> newEvent = buildNormalEvent(inputFields);
-        if (hasEventOverlap(newEvent))
-        {
-            throw Overlap();
-        }
         if (this->isHoliday(newEvent->getDate()))
         {
             throw HolidayFound();
+        }
+        if (hasEventOverlap(newEvent))
+        {
+            throw Overlap();
         }
         currentUser->addEvent(newEvent);
         print(Message::OK);
@@ -257,7 +257,7 @@ shared_ptr<NormalEvent> System::buildNormalEvent(const map<string, string> &inpu
     Date date = Date().makeDate(inputFields.at(EventInput::DATE));
     int startHour = stoi(inputFields.at(EventInput::START_TIME));
     int duration = stoi(inputFields.at(EventInput::DURATION));
-    if (duration <= Number::ZERO || startHour < Number::ZERO || startHour > Time::HOURS_IN_DAY)
+    if (duration <= Number::ZERO || startHour < Number::ZERO || startHour >= Time::HOURS_IN_DAY)
     {
         throw BadRequest();
     }
@@ -385,6 +385,8 @@ shared_ptr<PeriodicEvent> System::buildPeriodicEventFromInput(const map<string, 
     string title = inputFields.at(EventInput::TITLE);
     string description = inputFields.count(EventInput::DESCRIPTION) ? inputFields.at(EventInput::DESCRIPTION) : Sign::EMPTY;
     string type = inputFields.at(EventInput::TYPE);
+    duration <= Number::ZERO ? throw BadRequest() : true;
+    (startHour <= Number::ZERO || startHour >= Time::HOURS_IN_DAY) ? throw BadRequest() : true;
     if (type == Periodic::DAILY)
     {
         return createDailyEvent(title, description, startDate, endDate, startHour, duration);
@@ -409,22 +411,6 @@ shared_ptr<PeriodicEvent> System::createDailyEvent(const string &title, const st
     return make_shared<PeriodicEvent>(title, description, startDate, endDate, startHour, duration);
 }
 
-bool System::checkWeekDay(vector<string> weekDays)
-{
-    int count = 0;
-    for (auto day : weekDays)
-    {
-        for (auto trueDay : WeekDay::NAME)
-        {
-            if (day == trueDay)
-            {
-                count++;
-            }
-        }
-    }
-    return count;
-}
-
 shared_ptr<PeriodicEvent> System::createWeeklyEvent(const map<string, string> &inputFields, const string &title, const string &description,
                                                     const Date &startDate, const Date &endDate, int startHour, int duration)
 {
@@ -439,7 +425,8 @@ shared_ptr<PeriodicEvent> System::createWeeklyEvent(const map<string, string> &i
     {
         weekDays.push_back(day);
     }
-    if (weekDays.empty() || !checkWeekDay(weekDays))
+    if (weekDays.empty() || any_of(weekDays.begin(), weekDays.end(),
+    [](const string &day) { return find(WeekDay::NAME.begin(), WeekDay::NAME.end(), day) == WeekDay::NAME.end(); }))
     {
         throw BadRequest();
     }
@@ -546,7 +533,6 @@ void System::handleEditTask(const map<string, string> &inputFields)
         if (!currentUser->editTask(taskId, inputFields))
         {
             throw NotFound();
-            return;
         }
         print(Message::OK);
     }
@@ -584,6 +570,7 @@ void System::validateEditTaskFields(const map<string, string> &inputFields)
     }
     throw BadRequest();
 }
+
 shared_ptr<SharedEvent> System::createSharedEvent(const map<string, string> &inputFields)
 {
     vector<string> guests = makeGuests(inputFields.at(JoinEvent::GUESTS));

@@ -13,18 +13,19 @@ void LoadCommand::getInputCommand(const string &input)
     while (inputStream >> token)
     {
         string key = token;
-        if (!(inputStream >> token))
-        {
+        if (!(inputStream >> ws))
             throw BadRequest();
-        }
+
+        char ch = inputStream.peek();
         string value;
-        if (token.front() == Sign::DOUBLE_QUOTE)
+        if (ch == Sign::DOUBLE_QUOTE)
         {
-            value = readValueDoubleQuote(token, inputStream);
+            value = readValueDoubleQuote(inputStream);
         }
         else
         {
-            value = token;
+            if (!(inputStream >> value))
+                throw BadRequest();
         }
         command.inputFields[key] = value;
     }
@@ -42,26 +43,19 @@ void LoadCommand::checkInitialCommand(istringstream &inputStream, string &token)
     }
 }
 
-string LoadCommand::readValueDoubleQuote(string &token, istringstream &inputStream)
+string LoadCommand::readValueDoubleQuote(istringstream &inputStream)
 {
-    string value = token.substr(1);
-    while (value.empty() || value.back() != Sign::DOUBLE_QUOTE)
-    {
-        if (!(inputStream >> token))
-        {
-            throw BadRequest();
-        }
-        value += Sign::SPACE + token;
-    }
-    if (value.back() == Sign::DOUBLE_QUOTE)
-    {
-        value.pop_back();
-        return value;
-    }
-    else
+    char ch;
+    if (inputStream.get(ch) && ch != Sign::DOUBLE_QUOTE)
     {
         throw BadRequest();
     }
+    string value;
+    if (!getline(inputStream, value, Sign::DOUBLE_QUOTE))
+    {
+        throw BadRequest();
+    }
+    return value;
 }
 
 Command LoadCommand::getCommand() const
