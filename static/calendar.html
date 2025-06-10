@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <title>تقویم شمسی ساده</title>
+    <style>
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background: #f7f7f7;
+            direction: rtl;
+            text-align: center;
+        }
+        .calendar-container {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: inline-block;
+            padding: 24px 32px;
+            margin-top: 40px;
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .calendar-header button {
+            background: #1976d2;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 12px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .calendar-header span {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(6, 40px);
+            gap: 8px;
+        }
+        .calendar-day {
+            background: #e3e3e3;
+            border-radius: 4px;
+            padding: 10px 0;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .calendar-day.selected {
+            background: #1976d2;
+            color: #fff;
+        }
+        .calendar-day.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="calendar-container">
+        <div class="calendar-header">
+            <button id="prevMonth">ماه قبل</button>
+            <span id="calendarTitle"></span>
+            <button id="nextMonth">ماه بعد</button>
+        </div>
+        <div class="calendar-days" id="calendarDays"></div>
+    </div>
+    <script>
+        const months = [
+            'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+            'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'
+        ];
+        let year = 1404;
+        let month = 0; 
+        let selectedDay = null;
+        let minDate = null;
+
+        function renderCalendar() {
+            document.getElementById('calendarTitle').textContent = months[month] + ' ' + year;
+            const daysContainer = document.getElementById('calendarDays');
+            daysContainer.innerHTML = '';
+            for (let day = 1; day <= 30; day++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'calendar-day' + (selectedDay === day ? ' selected' : '');
+                dayDiv.textContent = day;
+                const currentDate = `${year}/${(month+1).toString().padStart(2,'0')}/${day.toString().padStart(2,'0')}`;
+                if (minDate && currentDate <= minDate) {
+                    dayDiv.className += ' disabled';
+                    dayDiv.onclick = null;
+                } else {
+                    dayDiv.onclick = () => {
+                        selectedDay = day;
+                        const dateStr = `${year}/${(month+1).toString().padStart(2,'0')}/${day.toString().padStart(2,'0')}`;
+                        if (window.parent !== window) {
+                            window.parent.postMessage({type: 'calendar-date', date: dateStr}, '*');
+                        }
+                        renderCalendar();
+                    };
+                }
+                daysContainer.appendChild(dayDiv);
+            }
+        }
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('minDate')) {
+            minDate = urlParams.get('minDate');
+        }
+
+        document.getElementById('prevMonth').onclick = () => {
+            if(year ==1404 && month == 0){
+            }
+            else
+            {
+                if (month === 0) {
+                    month = 11;
+                    year--;
+                } else {
+                    month--;
+                }
+                selectedDay = null;
+                renderCalendar();
+            }
+        };
+        document.getElementById('nextMonth').onclick = () => {
+            if (month === 11) {
+                month = 0;
+                year++;
+            } else {
+                month++;
+            }
+            selectedDay = null;
+            renderCalendar();
+        };
+
+        renderCalendar();
+    </script>
+</body>
+</html> 

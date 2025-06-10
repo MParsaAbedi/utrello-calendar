@@ -5,6 +5,7 @@
 void mapServerPaths(Server &server, System *system)
 {
     server.setNotFoundErrPage("static/404.html");
+    server.get("/static/calendar.html", new ShowPage("static/calendar.html"));
     server.get("/", new ShowPage("static/home.html"));
     server.get("/signup", new ShowPage("static/signup.html"));
     server.get("/login", new ShowPage("static/login.html"));
