@@ -6,7 +6,10 @@ void mapServerPaths(Server &server, System *system)
 {
     server.setNotFoundErrPage("static/404.html");
     server.get("/static/calendar.html", new ShowPage("static/calendar.html"));
-    server.get("/", new ShowPage("static/home.html"));
+    server.get("/", new ShowPage("static/loginHome.html"));
+    server.get("/home", new ShowPage("static/home.html"));
+    server.get("/task_Home", new ShowPage("static/taskHome.html"));
+    server.get("/event_Home", new ShowPage("static/eventshome.html"));
     server.get("/signup", new ShowPage("static/signup.html"));
     server.get("/login", new ShowPage("static/login.html"));
     server.get("/logout", new ShowPage("static/logout.html"));
@@ -15,6 +18,7 @@ void mapServerPaths(Server &server, System *system)
     server.get("/task", new ShowPage("static/task.html"));
     server.get("/delete_task", new ShowPage("static/deleteTask.html"));
     server.get("/edit_task", new ShowPage("static/editTask.html"));
+    server.get("/join_event", new ShowPage("static/joinEvent.html"));
     server.post("/signup", new SignupHandler(system));
     server.post("/logout", new LogoutHandler(system));
     server.post("/login", new LoginHandler(system));
@@ -23,6 +27,7 @@ void mapServerPaths(Server &server, System *system)
     server.post("/task", new TaskHandler(system));
     server.post("/delete_task", new DeleteTaskHandler(system));
     server.post("/edit_task", new EditTaskHandler(system));
+    server.post("/join_event", new JoinEventHandler(system));
 }
 
 int main(int argc, char **argv)

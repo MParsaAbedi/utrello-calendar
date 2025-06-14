@@ -286,3 +286,43 @@ Response *EditTaskHandler::callback(Request *req)
     }
     return res;
 }
+
+Response *JoinEventHandler::callback(Request *req)
+{
+    Response *res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try
+    {
+        string guests = req->getBodyParam("guests");
+        string date = req->getBodyParam("date");
+        string start_time = req->getBodyParam("start_time");
+        string end_time = req->getBodyParam("end_time");
+        string title = req->getBodyParam("title");
+        string description = req->getBodyParam("description");
+        string cmd = "POST join_event ? guests \"" + guests + "\"" + " date " + date +
+                     " start_time " + start_time +
+                     " end_time " + end_time +
+                     " title \"" + title + "\"" +
+                     " description \"" + description + "\"";
+        istringstream iss(cmd);
+        string line;
+        getline(iss, line);
+        LoadCommand loader(line);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        res = Response::redirect("/join_event?ok=1");
+    }
+    catch (const exception &e)
+    {
+        string erro = e.what();
+        for (size_t i = 0; i < erro.size(); ++i)
+        {
+            if (erro[i] == ' ')
+            {
+                erro[i] = '+';
+            }
+        }
+        res = Response::redirect("/join_event?error=" + erro);
+    }
+    return res;
+}

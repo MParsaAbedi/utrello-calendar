@@ -84,4 +84,13 @@ public:
 private:
     System *system;
 };
+
+class JoinEventHandler : public RequestHandler
+{
+public:
+    JoinEventHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+private:
+    System *system;
+};
 #endif

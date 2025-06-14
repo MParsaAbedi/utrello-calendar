@@ -12,7 +12,6 @@
   <form action="/logout" method="post">
     <button type="submit">Logout</button>
   </form>
-  <a href="/"><button>Back to Home</button></a>
   <script>
     function getQueryParam(name) {
       const url = new URL(window.location.href);
@@ -24,7 +23,7 @@
       const ok = getQueryParam('ok');
       const error = getQueryParam('error');
       if (ok) {
-        msgDiv.innerHTML = `<div>OK</div>`;
+        window.location.href = "/";
       }
       else if (error) {
         msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
