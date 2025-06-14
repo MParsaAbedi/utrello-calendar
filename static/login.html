@@ -26,7 +26,7 @@
       const ok = getQueryParam('ok');
       const error = getQueryParam('error');
       if (ok) {
-        msgDiv.innerHTML = `<div>OK</div>`;
+        window.location.href = "/home";
       }
       else if (error) {
         msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
