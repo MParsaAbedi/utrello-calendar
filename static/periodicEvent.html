@@ -23,16 +23,30 @@
         </div>
         <input type="number" name="start_time" placeholder="Start Time (0-23)" min="0" max="23" required><br>
         <input type="number" name="duration" placeholder="Duration (hours)" min="1" required><br>
-        <select name="type" required>
+        <select name="type" id="typeSelect" required onchange="toggleWeekDays()">
             <option value="Daily">Daily</option>
             <option value="Weekly">Weekly</option>
             <option value="Monthly">Monthly</option>
         </select><br>
+        
+        <div id="weekDaysSection" style="display:none;">
+            <input type="text" name="week_days" id="weekDaysInput" placeholder="Week Days (e.g., saturday,sunday)" style="width:300px;"><br>
+            <div>
+                <button type="button" onclick="addWeekDay('Saturday')">Saturday</button>
+                <button type="button" onclick="addWeekDay('Sunday')">Sunday</button>
+                <button type="button" onclick="addWeekDay('Monday')">Monday</button>
+                <button type="button" onclick="addWeekDay('Tuesday')">Tuesday</button>
+                <button type="button" onclick="addWeekDay('Wednesday')">Wednesday</button>
+                <button type="button" onclick="addWeekDay('Thursday')">Thursday</button>
+                <button type="button" onclick="addWeekDay('Friday')">Friday</button>
+            </div>
+        </div>
+        
         <input type="text" name="title" placeholder="Title" required><br>
         <input type="text" name="description" placeholder="Description (optional)"><br>
         <button type="submit">Add Periodic Event</button>
     </form>
-    <a href="/"><button>Back to Home</button></a>
+    <a href="/home"><button>Back to Home</button></a>
     <div id="messages"></div>
     <script>
         function getQueryParam(name) {
@@ -51,6 +65,30 @@
                 msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
             }
         };
+
+        function toggleWeekDays() {
+            const typeSelect = document.getElementById('typeSelect');
+            const weekDaysSection = document.getElementById('weekDaysSection');
+            if (typeSelect.value === 'Weekly') {
+                weekDaysSection.style.display = 'block';
+            } else {
+                weekDaysSection.style.display = 'none';
+            }
+        }
+
+        function addWeekDay(day) {
+            const weekDaysInput = document.getElementById('weekDaysInput');
+            const currentValue = weekDaysInput.value;
+            const currentDays = currentValue.split(',').filter(d => d.trim() !== '');
+            
+            if (!currentDays.includes(day)) {
+                if (currentValue === '') {
+                    weekDaysInput.value = day;
+                } else {
+                    weekDaysInput.value = currentValue + ',' + day;
+                }
+            }
+        }
 
         function showStartCalendarPopup() {
             document.getElementById('startCalendarPopup').style.display = 'flex';
