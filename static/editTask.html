@@ -40,7 +40,7 @@
             const ok = getQueryParam('ok');
             const error = getQueryParam('error');
             if (ok) {
-                msgDiv.innerHTML = `<div>OK</div>`;
+                msgDiv.innerHTML = `<div style='color: green;'>OK</div>`;
             }
             else if (error) {
                 msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;

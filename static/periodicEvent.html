@@ -5,7 +5,6 @@
     <meta charset="UTF-8">
     <title>Add Periodic Event</title>
     <link rel="stylesheet" href="/static/basic.css">
-
 </head>
 
 <body style="text-align:center;">
@@ -64,7 +63,7 @@
             const ok = getQueryParam('ok');
             const error = getQueryParam('error');
             if (ok) {
-                msgDiv.innerHTML = `<div>OK</div>`;
+                msgDiv.innerHTML = `<div style='color: green;'>OK</div>`;
             }
             else if (error) {
                 msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
