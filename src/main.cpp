@@ -23,6 +23,7 @@ void mapServerPaths(Server &server, System *system)
     server.get("/reject_join_event", new ShowPage("static/reject"));
     server.get("/view_join_events", new ViewJoinEventsHandler(system));
     server.get("/report", new ShowPage("static/report.html"));
+    server.get("/static/basic.css", new ShowPage("static/basic.css"));
     server.post("/signup", new SignupHandler(system));
     server.post("/logout", new LogoutHandler(system));
     server.post("/login", new LoginHandler(system));

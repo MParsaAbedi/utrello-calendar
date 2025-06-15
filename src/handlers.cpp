@@ -395,22 +395,7 @@ string makeReportJoinEventHtml(string output)
 <head>
     <meta charset="UTF-8">
     <title>View Join Event Invitations</title>
-    <style>
-    body {
-      text-align: center;
-    }
-
-    #messages {
-      margin-top: 30px;
-    }
-
-    .centered {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-  </style>
+    <link rel="stylesheet" href="/static/basic.css">
 </head>
 <body>
     <div class="container">
@@ -511,20 +496,7 @@ string makeReportHtml(string output)
 <head>
     <meta charset="UTF-8">
     <title>Report</title>
-    <style>
-    body {
-      text-align: center;
-    }
-    #messages {
-      margin-top: 30px;
-    }
-    .centered {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-  </style>
+    <link rel="stylesheet" href="/static/basic.css">
 </head>
 <body>
     <div class="container">
