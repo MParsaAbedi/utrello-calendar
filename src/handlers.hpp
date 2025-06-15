@@ -90,7 +90,48 @@ class JoinEventHandler : public RequestHandler
 public:
     JoinEventHandler(System *sys) : system(sys) {}
     Response *callback(Request *req);
+
 private:
     System *system;
 };
+
+class ConfirmHandler : public RequestHandler
+{
+public:
+    ConfirmHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
+
+class RejectHandler : public RequestHandler
+{
+public:
+    RejectHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
+
+class ViewJoinEventsHandler : public RequestHandler
+{
+public:
+    ViewJoinEventsHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
+
+private:
+    System *system;
+};
+
+// class ReportHandler : public RequestHandler
+// {
+// public:
+//     ReportHandler(System *sys) : system(sys) {}
+//     Response *callback(Request *req);
+
+// private:
+//     System *system;
+// };
 #endif

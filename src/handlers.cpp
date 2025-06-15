@@ -12,10 +12,7 @@ Response *SignupHandler::callback(Request *req)
         string username = req->getBodyParam("username");
         string password = req->getBodyParam("password");
         string cmd = "POST signup ? username \"" + username + "\" password \"" + password + "\"";
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/signup?ok=1");
@@ -43,10 +40,7 @@ Response *LogoutHandler::callback(Request *req)
     try
     {
         string cmd = "POST logout ?";
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/logout?ok=1");
@@ -76,10 +70,7 @@ Response *LoginHandler::callback(Request *req)
         string username = req->getBodyParam("username");
         string password = req->getBodyParam("password");
         string cmd = "POST login ? username \"" + username + "\" password \"" + password + "\"";
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/login?ok=1");
@@ -116,10 +107,7 @@ Response *NormalEventHandler::callback(Request *req)
                      " duration " + duration +
                      " title \"" + title + "\"" +
                      " description \"" + description + "\"";
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/event?ok=1");
@@ -156,12 +144,26 @@ Response *PeriodicEventHandler::callback(Request *req)
                      " end_date " + end_date +
                      " start_time " + start_time +
                      " duration " + duration +
-                     " type " + type +
-                     " title \"" + title + "\"" + " description \"" + description + "\"";
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+                     " type " + type;
+
+        if (type == "Weekly")
+        {
+            string week_days = req->getBodyParam("week_days");
+            if (!week_days.empty())
+            {
+                cmd += " week_days " + week_days;
+            }
+        }
+        else if (type == "Monthly")
+        {
+            string day = req->getBodyParam("day");
+            if (!day.empty())
+            {
+                cmd += " day " + day;
+            }
+        }
+        cmd += " title \"" + title + "\" description \"" + description + "\"";
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/periodic_event?ok=1");
@@ -194,10 +196,7 @@ Response *TaskHandler::callback(Request *req)
         string cmd = "POST task ? date " + date +
                      " time " + time +
                      " title \"" + title + "\"" + " description \"" + description + "\"";
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/task?ok=1");
@@ -225,10 +224,7 @@ Response *DeleteTaskHandler::callback(Request *req)
     {
         string task_id = req->getBodyParam("task_id");
         string cmd = "DELETE task ? task_id " + task_id;
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/delete_task?ok=1");
@@ -264,10 +260,7 @@ Response *EditTaskHandler::callback(Request *req)
         (time != Sign::EMPTY) ? cmd += " time " + time : cmd;
         (title != Sign::EMPTY) ? cmd += " title \"" + title + "\"" : cmd;
         (description != Sign::EMPTY) ? cmd += " description \"" + description + "\"" : cmd;
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/edit_task?ok=1");
@@ -304,10 +297,7 @@ Response *JoinEventHandler::callback(Request *req)
                      " end_time " + end_time +
                      " title \"" + title + "\"" +
                      " description \"" + description + "\"";
-        istringstream iss(cmd);
-        string line;
-        getline(iss, line);
-        LoadCommand loader(line);
+        LoadCommand loader(cmd);
         Command command = loader.getCommand();
         system->handleCommand(command);
         res = Response::redirect("/join_event?ok=1");
@@ -326,3 +316,198 @@ Response *JoinEventHandler::callback(Request *req)
     }
     return res;
 }
+
+Response *ConfirmHandler::callback(Request *req)
+{
+    Response *res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try
+    {
+        string id = req->getBodyParam("invitation_id");
+        string cmd = "POST confirm_join_event ? invitation_id " + id;
+        LoadCommand loader(cmd);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        res = Response::redirect("/view_join_events?ok=1");
+        res->setSessionId("");
+    }
+    catch (const exception &e)
+    {
+        string erro = e.what();
+        for (size_t i = 0; i < erro.size(); ++i)
+        {
+            if (erro[i] == ' ')
+            {
+                erro[i] = '+';
+            }
+        }
+        res = Response::redirect("/view_join_events?error=" + erro);
+    }
+    return res;
+}
+
+Response *RejectHandler::callback(Request *req)
+{
+    Response *res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try
+    {
+        string id = req->getBodyParam("invitation_id");
+        string cmd = "POST reject_join_event ? invitation_id " + id;
+        LoadCommand loader(cmd);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        res = Response::redirect("/view_join_events?ok=1");
+        res->setSessionId("");
+    }
+    catch (const exception &e)
+    {
+        string erro = e.what();
+        for (size_t i = 0; i < erro.size(); ++i)
+        {
+            if (erro[i] == ' ')
+            {
+                erro[i] = '+';
+            }
+        }
+        res = Response::redirect("/view_join_events?error=" + erro);
+    }
+    return res;
+}
+
+string makeReportJoinEventHtml(string output)
+{
+    string html;
+    return html = R"(
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>View Join Event Invitations</title>
+    <style>
+    body {
+      text-align: center;
+    }
+
+    #messages {
+      margin-top: 30px;
+    }
+
+    .centered {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Join Event Invitations</h1>
+        <div class="output">)" +output + R"(</div>
+        <div class="forms">
+            <div class="form-section">
+                <h3>Confirm Invitation</h3>
+                <form action="/confirm_join_event" method="post">
+                    <input type="number" name="invitation_id" placeholder="Enter Invitation ID" required>
+                    <button type="submit" class="confirm-btn">Confirm Invitation</button>
+                </form>
+            </div>
+            
+            <div class="form-section">
+                <h3>Reject Invitation</h3>
+                <form action="/reject_join_event" method="post">
+                    <input type="number" name="invitation_id" placeholder="Enter Invitation ID" required>
+                    <button type="submit" class="reject-btn">Reject Invitation</button>
+                </form>
+            </div>
+        </div>
+        <div id="messages"></div>
+            <a href="/home"><button>Back to Home</button></a>
+    </div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div style='color: green;'>OK</div>`;
+            }
+            else if (error) {
+                msgDiv.innerHTML = `<div style='color: red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+    </script>
+</body>
+</html>
+)";
+}
+Response *ViewJoinEventsHandler::callback(Request *req)
+{
+    Response *res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try
+    {
+        stringstream buffer;
+        streambuf *old = cout.rdbuf(buffer.rdbuf());
+        string cmd = "GET join_event ?";
+        LoadCommand loader(cmd);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        cout.rdbuf(old);
+        string output = buffer.str();
+        string html = makeReportJoinEventHtml(output);
+        res->setBody(html);
+    }
+    catch (const exception &e)
+    {
+        string erro = e.what();
+        for (size_t i = 0; i < erro.size(); ++i)
+        {
+            if (erro[i] == ' ')
+            {
+                erro[i] = '+';
+            }
+        }
+        res = Response::redirect("/view_join_events?error=" + erro);
+    }
+    return res;
+}
+
+// Response *ReportHandler::callback(Request *req)
+// {
+//     Response *res = new Response();
+//     res->setHeader("Content-Type", "text/html");
+//     try
+//     {
+//         stringstream buffer;
+//         streambuf *old = cout.rdbuf(buffer.rdbuf());
+//         string cmd = "GET report ?";
+
+//         LoadCommand loader(cmd);
+//         Command command = loader.getCommand();
+//         system->handleCommand(command);
+//         cout.rdbuf(old);
+//         string output = buffer.str();
+//         string html = makeReport(output);
+//         res->setBody(html);
+//     }
+//     catch (const exception &e)
+//     {
+//         string erro = e.what();
+//         for (size_t i = 0; i < erro.size(); ++i)
+//         {
+//             if (erro[i] == ' ')
+//             {
+//                 erro[i] = '+';
+//             }
+//         }
+//         res = Response::redirect("/view_join_events?error=" + erro);
+//     }
+//     return res;
+// }

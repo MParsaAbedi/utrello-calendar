@@ -19,6 +19,9 @@ void mapServerPaths(Server &server, System *system)
     server.get("/delete_task", new ShowPage("static/deleteTask.html"));
     server.get("/edit_task", new ShowPage("static/editTask.html"));
     server.get("/join_event", new ShowPage("static/joinEvent.html"));
+    server.get("/confirm_join_event", new ShowPage("static/confirm"));
+    server.get("/reject_join_event", new ShowPage("static/reject"));
+    server.get("/view_join_events", new ViewJoinEventsHandler(system));
     server.post("/signup", new SignupHandler(system));
     server.post("/logout", new LogoutHandler(system));
     server.post("/login", new LoginHandler(system));
@@ -28,6 +31,8 @@ void mapServerPaths(Server &server, System *system)
     server.post("/delete_task", new DeleteTaskHandler(system));
     server.post("/edit_task", new EditTaskHandler(system));
     server.post("/join_event", new JoinEventHandler(system));
+    server.post("/confirm_join_event", new ConfirmHandler(system));
+    server.post("/reject_join_event", new RejectHandler(system));
 }
 
 int main(int argc, char **argv)
