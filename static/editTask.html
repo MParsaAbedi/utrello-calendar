@@ -10,7 +10,7 @@
     <h2>Edit Task</h2>
     <form action="/edit_task" method="post">
         <input type="number" name="task_id" placeholder="Task id" min="1" required><br>
-        <input type="text" name="date" id="selectedDateInput" placeholder="Choose Date" required
+        <input type="text" name="date" id="selectedDateInput" placeholder="Choose Date"
             style="cursor:pointer; background:#fff;" onclick="showCalendarPopup()"><br>
         <div id="calendarPopup"
             style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.3); z-index:1000; align-items:center; justify-content:center;">
@@ -24,6 +24,7 @@
         <input type="text" name="description" placeholder="Description"><br>
         <button type="submit">Edit</button>
     </form>
+    <a href="/task_Home"><button>Back</button></a>
     <a href="/home"><button>Back to Home</button></a>
     <div id="messages"></div>
     <script>

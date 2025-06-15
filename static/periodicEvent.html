@@ -48,6 +48,7 @@
         <input type="text" name="description" placeholder="Description (optional)"><br>
         <button type="submit">Add Periodic Event</button>
     </form>
+    <a href="/event_Home"><button>Back</button></a>
     <a href="/home"><button>Back to Home</button></a>
     <div id="messages"></div>
     <script>
@@ -75,7 +76,8 @@
             if (typeSelect.value === 'Weekly') {
                 weekDaysSection.style.display = 'block';
                 monthlyDaySection.style.display = 'none';
-            } else if (typeSelect.value === 'Monthly') {
+            } 
+            else if (typeSelect.value === 'Monthly') {
                 weekDaysSection.style.display = 'none';
                 monthlyDaySection.style.display = 'block';
             }

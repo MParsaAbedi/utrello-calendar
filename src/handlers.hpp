@@ -125,13 +125,13 @@ private:
     System *system;
 };
 
-// class ReportHandler : public RequestHandler
-// {
-// public:
-//     ReportHandler(System *sys) : system(sys) {}
-//     Response *callback(Request *req);
+class ReportHandler : public RequestHandler
+{
+public:
+    ReportHandler(System *sys) : system(sys) {}
+    Response *callback(Request *req);
 
-// private:
-//     System *system;
-// };
+private:
+    System *system;
+};
 #endif

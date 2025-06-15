@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Report</title>
+</head>
+
+<body style="text-align:center;">
+    <h2>Generate Report</h2>
+    <form action="/report" method="post">
+        <input type="text" name="start_date" id="startDateInput" placeholder="Start Date" style="cursor:pointer; background:#fff;" onclick="showStartCalendarPopup()"><br>
+        <div id="startCalendarPopup" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.3); z-index:1000; align-items:center; justify-content:center;">
+            <div style="display:flex; align-items:center; justify-content:center; height:100vh; width:100vw;">
+                <iframe id="startCalendarIframe" src="/static/calendar.html" style="width:420px; height:480px; border:none; border-radius:12px; background:#fff;"></iframe>
+            </div>
+        </div>
+        <input type="text" name="end_date" id="endDateInput" placeholder="End Date" required style="cursor:pointer; background:#fff;" onclick="showEndCalendarPopup()"><br>
+        <div id="endCalendarPopup" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.3); z-index:1000; align-items:center; justify-content:center;">
+            <div style="display:flex; align-items:center; justify-content:center; height:100vh; width:100vw;">
+                <iframe id="endCalendarIframe" src="/static/calendar.html?minDate=" style="width:420px; height:480px; border:none; border-radius:12px; background:#fff;"></iframe>
+            </div>
+        </div>
+        <select name="type" required>
+            <option value="all">All</option>            
+            <option value="event">Event</option>
+            <option value="periodic_event">Periodic Event</option>
+            <option value="join_event">Join Event</option>
+            <option value="task">Task</option>
+        </select><br>
+        <button type="submit">Get Report</button>
+    </form>
+    <a href="/home"><button>Back to Home</button></a>
+    <div id="messages"></div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+    
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div>OK</div>`;
+            } else if (error) {
+                msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+    
+        function showStartCalendarPopup() {
+            document.getElementById('startCalendarPopup').style.display = 'flex';
+        }
+    
+        function hideStartCalendarPopup() {
+            document.getElementById('startCalendarPopup').style.display = 'none';
+        }
+    
+        function showEndCalendarPopup() {
+            const iframe = document.getElementById('endCalendarIframe');
+            iframe.src = `/static/calendar.html`;
+            document.getElementById('endCalendarPopup').style.display = 'flex';
+        }
+    
+        function hideEndCalendarPopup() {
+            document.getElementById('endCalendarPopup').style.display = 'none';
+        }
+    
+        document.addEventListener('mousedown', function (e) {
+            const startPopup = document.getElementById('startCalendarPopup');
+            const startIframe = document.getElementById('startCalendarIframe');
+            const endPopup = document.getElementById('endCalendarPopup');
+            const endIframe = document.getElementById('endCalendarIframe');
+    
+            if (startPopup.style.display === 'flex' && !startIframe.contains(e.target) && e.target.id !== 'startDateInput') {
+                hideStartCalendarPopup();
+            }
+            if (endPopup.style.display === 'flex' && !endIframe.contains(e.target) && e.target.id !== 'endDateInput') {
+                hideEndCalendarPopup();
+            }
+        });
+    
+        window.addEventListener('message', function (event) {
+            if (event.data && event.data.type === 'calendar-date') {
+                if (event.source === document.getElementById('startCalendarIframe').contentWindow) {
+                    document.getElementById('startDateInput').value = event.data.date;
+                    hideStartCalendarPopup();
+                } else if (event.source === document.getElementById('endCalendarIframe').contentWindow) {
+                    document.getElementById('endDateInput').value = event.data.date;
+                    hideEndCalendarPopup();
+                }
+            }
+        });
+    </script>    
+</body>
+</html>

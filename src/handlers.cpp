@@ -377,8 +377,19 @@ Response *RejectHandler::callback(Request *req)
 
 string makeReportJoinEventHtml(string output)
 {
-    string html;
-    return html = R"(
+    string html_output;
+    for (char c : output)
+    {
+        if (c == '\n')
+        {
+            html_output += "<br>";
+        }
+        else
+        {
+            html_output += c;
+        }
+    }
+    string html = R"(
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -404,7 +415,8 @@ string makeReportJoinEventHtml(string output)
 <body>
     <div class="container">
         <h1>Join Event Invitations</h1>
-        <div class="output">)" +output + R"(</div>
+        <div class="output">)" +
+                  html_output + R"(</div>
         <div class="forms">
             <div class="form-section">
                 <h3>Confirm Invitation</h3>
@@ -423,6 +435,7 @@ string makeReportJoinEventHtml(string output)
             </div>
         </div>
         <div id="messages"></div>
+            <a href="/event_Home"><button>Back</button></a>
             <a href="/home"><button>Back to Home</button></a>
     </div>
     <script>
@@ -446,7 +459,10 @@ string makeReportJoinEventHtml(string output)
 </body>
 </html>
 )";
+
+    return html;
 }
+
 Response *ViewJoinEventsHandler::callback(Request *req)
 {
     Response *res = new Response();
@@ -479,35 +495,115 @@ Response *ViewJoinEventsHandler::callback(Request *req)
     return res;
 }
 
-// Response *ReportHandler::callback(Request *req)
-// {
-//     Response *res = new Response();
-//     res->setHeader("Content-Type", "text/html");
-//     try
-//     {
-//         stringstream buffer;
-//         streambuf *old = cout.rdbuf(buffer.rdbuf());
-//         string cmd = "GET report ?";
+string makeReportHtml(string output)
+{
+    string html_output;
+    for (char c : output)
+    {
+        if (c == '\n')
+            html_output += "<br>";
+        else
+            html_output += c;
+    }
+    return R"(
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Report</title>
+    <style>
+    body {
+      text-align: center;
+    }
+    #messages {
+      margin-top: 30px;
+    }
+    .centered {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Report</h1>
+        <div class="output">)" +
+           html_output + R"(</div>
+        <div id="messages"></div>
+            <a href="/home"><button>Back to Home</button></a>
+    </div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div style='color: green;'>OK</div>`;
+            }
+            else if (error) {
+                msgDiv.innerHTML = `<div style='color: red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+    </script>
+</body>
+</html>
+)";
+}
 
-//         LoadCommand loader(cmd);
-//         Command command = loader.getCommand();
-//         system->handleCommand(command);
-//         cout.rdbuf(old);
-//         string output = buffer.str();
-//         string html = makeReport(output);
-//         res->setBody(html);
-//     }
-//     catch (const exception &e)
-//     {
-//         string erro = e.what();
-//         for (size_t i = 0; i < erro.size(); ++i)
-//         {
-//             if (erro[i] == ' ')
-//             {
-//                 erro[i] = '+';
-//             }
-//         }
-//         res = Response::redirect("/view_join_events?error=" + erro);
-//     }
-//     return res;
-// }
+Response *ReportHandler::callback(Request *req)
+{
+    Response *res = new Response();
+    res->setHeader("Content-Type", "text/html");
+    try
+    {
+        string start_date = req->getBodyParam("start_date");
+        string end_date = req->getBodyParam("end_date");
+        string report_type = req->getBodyParam("report_type");
+        stringstream buffer;
+        streambuf *old = cout.rdbuf(buffer.rdbuf());
+        string cmd = "GET report ?";
+        if (start_date.empty())
+        {
+            start_date = "1404/1/1";
+        }
+        if (!start_date.empty())
+        {
+            cmd += " from " + start_date;
+        }
+        if (!end_date.empty())
+        {
+            cmd += " to " + end_date;
+        }
+        if (report_type != "all" && !report_type.empty())
+        {
+            cmd += " type " + report_type;
+        }
+        LoadCommand loader(cmd);
+        Command command = loader.getCommand();
+        system->handleCommand(command);
+        cout.rdbuf(old);
+        string output = buffer.str();
+        string html = makeReportHtml(output);
+        res->setBody(html);
+    }
+    catch (const exception &e)
+    {
+        string erro = e.what();
+        for (size_t i = 0; i < erro.size(); ++i)
+        {
+            if (erro[i] == ' ')
+            {
+                erro[i] = '+';
+            }
+        }
+        res = Response::redirect("/report_form?error=" + erro);
+    }
+    return res;
+}
