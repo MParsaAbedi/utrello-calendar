@@ -23,12 +23,12 @@
         </div>
         <input type="number" name="start_time" placeholder="Start Time (0-23)" min="0" max="23" required><br>
         <input type="number" name="duration" placeholder="Duration (hours)" min="1" required><br>
-        <select name="type" id="typeSelect" required onchange="toggleWeekDays()">
+        <select name="type" id="typeSelect" required onchange="toggleTypeSections()">
             <option value="Daily">Daily</option>
             <option value="Weekly">Weekly</option>
             <option value="Monthly">Monthly</option>
         </select><br>
-        
+
         <div id="weekDaysSection" style="display:none;">
             <input type="text" name="week_days" id="weekDaysInput" placeholder="Week Days (e.g., saturday,sunday)" style="width:300px;"><br>
             <div>
@@ -41,7 +41,9 @@
                 <button type="button" onclick="addWeekDay('Friday')">Friday</button>
             </div>
         </div>
-        
+        <div id="monthlyDaySection" style="display:none;">
+            <input type="number" name="day" id="monthlyDayInput" placeholder="Day 0-30 " min="1" max="30"><br>
+        </div>
         <input type="text" name="title" placeholder="Title" required><br>
         <input type="text" name="description" placeholder="Description (optional)"><br>
         <button type="submit">Add Periodic Event</button>
@@ -66,13 +68,21 @@
             }
         };
 
-        function toggleWeekDays() {
+        function toggleTypeSections() {
             const typeSelect = document.getElementById('typeSelect');
             const weekDaysSection = document.getElementById('weekDaysSection');
+            const monthlyDaySection = document.getElementById('monthlyDaySection');
             if (typeSelect.value === 'Weekly') {
                 weekDaysSection.style.display = 'block';
-            } else {
+                monthlyDaySection.style.display = 'none';
+            } else if (typeSelect.value === 'Monthly') {
                 weekDaysSection.style.display = 'none';
+                monthlyDaySection.style.display = 'block';
+            }
+            else 
+            {
+                weekDaysSection.style.display = 'none';
+                monthlyDaySection.style.display = 'none';
             }
         }
 
@@ -80,7 +90,7 @@
             const weekDaysInput = document.getElementById('weekDaysInput');
             const currentValue = weekDaysInput.value;
             const currentDays = currentValue.split(',').filter(d => d.trim() !== '');
-            
+
             if (!currentDays.includes(day)) {
                 if (currentValue === '') {
                     weekDaysInput.value = day;
@@ -113,7 +123,7 @@
             const startIframe = document.getElementById('startCalendarIframe');
             const endPopup = document.getElementById('endCalendarPopup');
             const endIframe = document.getElementById('endCalendarIframe');
-            
+
             if (startPopup.style.display === 'flex' && !startIframe.contains(e.target) && e.target.id !== 'startDateInput') {
                 hideStartCalendarPopup();
             }
@@ -134,3 +144,4 @@
         });
     </script>
 </body>
+</html>
