@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Logout</title>
+  <link rel="stylesheet" href="/static/basic.css">
+
+</head>
+
+<body style="text-align:center;">
+  <h2>Logout</h2>
+  <div id="messages"></div>
+  <form action="/logout" method="post">
+    <h2>Are You Sure?</h2>
+    <button type="submit">Yes</button>
+  </form>
+  <a href="/home"><button>No</button></a>
+  <script>
+    function getQueryParam(name) {
+      const url = new URL(window.location.href);
+      return url.searchParams.get(name);
+    }
+    window.onload = function () {
+      const msgDiv = document.getElementById('messages');
+      msgDiv.innerHTML = '';
+      const ok = getQueryParam('ok');
+      const error = getQueryParam('error');
+      if (ok) {
+        window.location.href = "/";
+      }
+      else if (error) {
+        msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+      }
+    };
+  </script>
+</body>
+
+</html>

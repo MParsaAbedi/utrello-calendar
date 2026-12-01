@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Delete Task</title>
+    <link rel="stylesheet" href="/static/basic.css">
+
+</head>
+
+<body style="text-align:center;">
+    <h2>Delete Task</h2>
+    <form action="/delete_task" method="post">
+        <input type="number" name="task_id" placeholder="Task id" min="1" required><br>
+        <button type="submit">Delete</button>
+    </form>
+    <a href="/task_Home"><button>Back</button></a>
+    <a href="/home"><button>Back to Home</button></a>
+    <div id="messages"></div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div style='color: green;'>OK</div>`;
+            }
+            else if (error) {
+                msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+    </script>
+</body>
+
+</html>

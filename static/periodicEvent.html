@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Add Periodic Event</title>
+    <link rel="stylesheet" href="/static/basic.css">
+</head>
+
+<body style="text-align:center;">
+    <h2>Add Periodic Event</h2>
+    <form action="/periodic_event" method="post">
+        <input type="text" name="start_date" id="startDateInput" placeholder="Start Date" required style="cursor:pointer; background:#fff;" onclick="showStartCalendarPopup()"><br>
+        <div id="startCalendarPopup" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.3); z-index:1000; align-items:center; justify-content:center;">
+            <div style="display:flex; align-items:center; justify-content:center; height:100vh; width:100vw;">
+                <iframe id="startCalendarIframe" src="/static/calendar.html" style="width:420px; height:480px; border:none; border-radius:12px; background:#fff;"></iframe>
+            </div>
+        </div>
+        <input type="text" name="end_date" id="endDateInput" placeholder="End Date" required style="cursor:pointer; background:#fff;" onclick="showEndCalendarPopup()"><br>
+        <div id="endCalendarPopup" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.3); z-index:1000; align-items:center; justify-content:center;">
+            <div style="display:flex; align-items:center; justify-content:center; height:100vh; width:100vw;">
+                <iframe id="endCalendarIframe" src="/static/calendar.html?minDate=" style="width:420px; height:480px; border:none; border-radius:12px; background:#fff;"></iframe>
+            </div>
+        </div>
+        <input type="number" name="start_time" placeholder="Start Time (0-23)" min="0" max="23" required><br>
+        <input type="number" name="duration" placeholder="Duration (hours)" min="1" required><br>
+        <select name="type" id="typeSelect" required onchange="toggleTypeSections()">
+            <option value="Daily">Daily</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+        </select><br>
+
+        <div id="weekDaysSection" style="display:none;">
+            <input type="text" name="week_days" id="weekDaysInput" placeholder="Week Days (e.g., saturday,sunday)" style="width:300px;"><br>
+            <div>
+                <button type="button" onclick="addWeekDay('Saturday')">Saturday</button>
+                <button type="button" onclick="addWeekDay('Sunday')">Sunday</button>
+                <button type="button" onclick="addWeekDay('Monday')">Monday</button>
+                <button type="button" onclick="addWeekDay('Tuesday')">Tuesday</button>
+                <button type="button" onclick="addWeekDay('Wednesday')">Wednesday</button>
+                <button type="button" onclick="addWeekDay('Thursday')">Thursday</button>
+                <button type="button" onclick="addWeekDay('Friday')">Friday</button>
+            </div>
+        </div>
+        <div id="monthlyDaySection" style="display:none;">
+            <input type="number" name="day" id="monthlyDayInput" placeholder="Day 0-30 " min="1" max="30"><br>
+        </div>
+        <input type="text" name="title" placeholder="Title" required><br>
+        <input type="text" name="description" placeholder="Description (optional)"><br>
+        <button type="submit">Add Periodic Event</button>
+    </form>
+    <a href="/event_Home"><button>Back</button></a>
+    <a href="/home"><button>Back to Home</button></a>
+    <div id="messages"></div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div style='color: green;'>OK</div>`;
+            }
+            else if (error) {
+                msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+
+        function toggleTypeSections() {
+            const typeSelect = document.getElementById('typeSelect');
+            const weekDaysSection = document.getElementById('weekDaysSection');
+            const monthlyDaySection = document.getElementById('monthlyDaySection');
+            if (typeSelect.value === 'Weekly') {
+                weekDaysSection.style.display = 'block';
+                monthlyDaySection.style.display = 'none';
+            } 
+            else if (typeSelect.value === 'Monthly') {
+                weekDaysSection.style.display = 'none';
+                monthlyDaySection.style.display = 'block';
+            }
+            else 
+            {
+                weekDaysSection.style.display = 'none';
+                monthlyDaySection.style.display = 'none';
+            }
+        }
+
+        function addWeekDay(day) {
+            const weekDaysInput = document.getElementById('weekDaysInput');
+            const currentValue = weekDaysInput.value;
+            const currentDays = currentValue.split(',').filter(d => d.trim() !== '');
+
+            if (!currentDays.includes(day)) {
+                if (currentValue === '') {
+                    weekDaysInput.value = day;
+                } else {
+                    weekDaysInput.value = currentValue + ',' + day;
+                }
+            }
+        }
+
+        function showStartCalendarPopup() {
+            document.getElementById('startCalendarPopup').style.display = 'flex';
+        }
+
+        function hideStartCalendarPopup() {
+            document.getElementById('startCalendarPopup').style.display = 'none';
+        }
+
+        function showEndCalendarPopup() {
+            const startDate = document.getElementById('startDateInput').value;
+            const iframe = document.getElementById('endCalendarIframe');
+            iframe.src = `/static/calendar.html?minDate=${encodeURIComponent(startDate)}`;
+            document.getElementById('endCalendarPopup').style.display = 'flex';
+        }
+
+        function hideEndCalendarPopup() {
+            document.getElementById('endCalendarPopup').style.display = 'none';
+        }
+        document.addEventListener('mousedown', function(e) {
+            const startPopup = document.getElementById('startCalendarPopup');
+            const startIframe = document.getElementById('startCalendarIframe');
+            const endPopup = document.getElementById('endCalendarPopup');
+            const endIframe = document.getElementById('endCalendarIframe');
+
+            if (startPopup.style.display === 'flex' && !startIframe.contains(e.target) && e.target.id !== 'startDateInput') {
+                hideStartCalendarPopup();
+            }
+            if (endPopup.style.display === 'flex' && !endIframe.contains(e.target) && e.target.id !== 'endDateInput') {
+                hideEndCalendarPopup();
+            }
+        });
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'calendar-date') {
+                if (event.source === document.getElementById('startCalendarIframe').contentWindow) {
+                    document.getElementById('startDateInput').value = event.data.date;
+                    hideStartCalendarPopup();
+                } else if (event.source === document.getElementById('endCalendarIframe').contentWindow) {
+                    document.getElementById('endDateInput').value = event.data.date;
+                    hideEndCalendarPopup();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

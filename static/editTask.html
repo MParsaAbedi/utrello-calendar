@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Task</title>
+    <link rel="stylesheet" href="/static/basic.css">
+
+</head>
+
+<body style="text-align:center;">
+    <h2>Edit Task</h2>
+    <form action="/edit_task" method="post">
+        <input type="number" name="task_id" placeholder="Task id" min="1" required><br>
+        <input type="text" name="date" id="selectedDateInput" placeholder="Choose Date"
+            style="cursor:pointer; background:#fff;" onclick="showCalendarPopup()"><br>
+        <div id="calendarPopup"
+            style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.3); z-index:1000; align-items:center; justify-content:center;">
+            <div style="display:flex; align-items:center; justify-content:center; height:100vh; width:100vw;">
+                <iframe id="calendarIframe" src="/static/calendar.html"
+                    style="width:420px; height:480px; border:none; border-radius:12px; background:#fff;"></iframe>
+            </div>
+        </div>
+        <input type="number" name="time" placeholder="Time" min="0"><br>
+        <input type="text" name="title" placeholder="Title"><br>
+        <input type="text" name="description" placeholder="Description"><br>
+        <button type="submit">Edit</button>
+    </form>
+    <a href="/task_Home"><button>Back</button></a>
+    <a href="/home"><button>Back to Home</button></a>
+    <div id="messages"></div>
+    <script>
+        function getQueryParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        window.onload = function () {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML = '';
+            const ok = getQueryParam('ok');
+            const error = getQueryParam('error');
+            if (ok) {
+                msgDiv.innerHTML = `<div style='color: green;'>OK</div>`;
+            }
+            else if (error) {
+                msgDiv.innerHTML = `<div style='color:red;'>${error.replace(/\+/g, ' ')}</div>`;
+            }
+        };
+        function showCalendarPopup() {
+            document.getElementById('calendarPopup').style.display = 'flex';
+        }
+        function hideCalendarPopup() {
+            document.getElementById('calendarPopup').style.display = 'none';
+        }
+        document.addEventListener('mousedown', function (e) {
+            const popup = document.getElementById('calendarPopup');
+            const iframe = document.getElementById('calendarIframe');
+            if (popup.style.display === 'flex' && !iframe.contains(e.target) && e.target.id !== 'selectedDateInput') {
+                hideCalendarPopup();
+            }
+        });
+        window.addEventListener('message', function (event) {
+            if (event.data && event.data.type === 'calendar-date') {
+                document.getElementById('selectedDateInput').value = event.data.date;
+                hideCalendarPopup();
+            }
+        });
+    </script>
+</body>
+
+</html>
